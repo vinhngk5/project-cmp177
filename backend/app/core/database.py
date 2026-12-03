@@ -1,19 +1,53 @@
+import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from datetime import datetime
 
+from sqlalchemy import DateTime, Uuid, func
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.core.config import settings
 
 
 class Base(DeclarativeBase):
     pass
+
+
+class UUIDPrimaryKeyMixin:
+    """Mixin cung cấp khóa chính UUID tự sinh."""
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+
+class CreatedAtMixin:
+    """Mixin cung cấp trường thời gian tạo theo chuẩn UTC."""
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+
+class TimestampMixin(CreatedAtMixin):
+    """Mixin cung cấp cặp trường created_at và updated_at theo chuẩn UTC."""
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
 
 
 class DatabaseManager:
