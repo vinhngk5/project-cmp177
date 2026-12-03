@@ -6,7 +6,7 @@
 | -------------- | ---------------------------------------------------------------------------------- |
 | Phiên bản      | 1.0 – Bản nâng cấp theo kiến trúc Flutter + FastAPI                                |
 | Ngày           | 2026-11-27                                                                         |
-| Trạng thái     | Dự thảo để nhóm rà soát và phê duyệt                                               |
+| Trạng thái     | Đã chốt v1.0 (2026-12-03) — Áp dụng triển khai MVP                                 |
 | Tài liệu nguồn | `TASKS.md` (126 dòng); `SRS.pdf` phiên bản 0.1 (25 trang)                          |
 | Backend        | Python + FastAPI, tự xây dựng API                                                  |
 | Frontend       | Flutter Mobile App (Android MVP)                                                   |
@@ -1200,7 +1200,7 @@ optional. Server không tin `seller_id`, status, `created_at` do client gửi.
 }
 ```
 
-khi triển khai phải chốt response `200` hoặc `204`, không dùng lẫn.
+**Đã chốt:** Dùng response `200` kèm payload `status: "DELETED"` (không dùng `204`).
 
 **Lỗi:** `400` `PRODUCT_STATE_CONFLICT`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND`; `422` `VALIDATION_ERROR`; owner khác nhận `403` `PRODUCT_FORBIDDEN`; file sai trả `422` `FILE_INVALID`; file quá dung lượng trả `413` `FILE_TOO_LARGE`.
 
@@ -1517,7 +1517,7 @@ flowchart TD
 }
 ```
 
-WebSocket handshake: wss://\<api-host\>`/api/v1/ws/chat`; Authorization qua secure WebSocket subprotocol hoặc cơ chế handshake TV1 quy định; không đặt token trong URL query – **[Bổ sung hợp lý / Giả định]**.
+WebSocket handshake: `wss://<api-host>/api/v1/ws/chat?token=<access_token>` (JWT qua query param ở handshake theo `OQ-06`; server không ghi query string chứa token vào log).
 
 **Client event**
 
@@ -3101,7 +3101,7 @@ Wireframe Admin ở mục 4.10. Admin không có quyền đọc nội dung chat 
 | **Entity**            | **Thuộc tính chính**                                                                                                                                                                 | **Ràng buộc**                                                                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Users                 | id, `display_name`, email, `password_hash`, `email_verified`, role, status, school, bio, `default_area`, `avatar_file_id`, `created_at`, `updated_at`, `banned_at`, `ban_reason`     | email unique; role USER/`ADMIN`; status `ACTIVE`/`BANNED`. `password_hash` không bao giờ trả API.                                          |
-| Categories            | id, name, `icon_key`, `sort_order`, `is_active`, `created_at`, `updated_at`                                                                                                          | name không rỗng; danh mục đang được dùng không xóa vật lý. Quản trị danh mục là **[Cần làm rõ]** do TASKS chỉ yêu cầu ERD Category.        |
+| Categories            | id, name, `icon_key`, `sort_order`, `is_active`, `created_at`, `updated_at`                                                                                                          | name không rỗng; danh mục đang được dùng không xóa vật lý. MVP dùng 8 danh mục seed cố định ở Phụ lục A; Admin không CRUD danh mục (`OQ-11`). |
 | Products              | id, `seller_id`, `category_id`, title, `price_vnd`, condition, description, area, negotiable, status, `created_at`, `updated_at`, `sold_at`, `blocked_reason`                        | `seller_id` FK Users; price integer VND; status enum; không chứa địa chỉ nhà/số điện thoại.                                                |
 | ProductImages         | id, `product_id`, `file_id`, `image_url`, `sort_order`, `is_cover`, `created_at`                                                                                                     | FK Product; thứ tự duy nhất trong một Product; ảnh đầu là cover.                                                                           |
 | Conversations         | id, `product_id`, `buyer_id`, `seller_id`, `created_at`, `updated_at`, `last_message_at`                                                                                             | Unique (`product_id`, `buyer_id`); `buyer_id` != `seller_id`; hai participant gắn với Product.                                             |
@@ -3347,23 +3347,23 @@ flowchart TD
 
 ### 14.4. Open Questions cần nhóm chốt
 
-| **ID**  | **Câu hỏi**                                                                                         | **Người chốt đề xuất** | **Mức ưu tiên**                         | **Trạng thái**                                                     |
-| ------- | --------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------- | ------------------------------------------------------------------ |
-| `OQ-01` | Khách có được xem home/product/profile mà không đăng nhập?                                          | Cả nhóm                | **Must** trước API read                 | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
-| `OQ-02` | Có bắt buộc email verification trước mọi thao tác ghi không?                                        | TV1 + cả nhóm          | **Must** trước Auth                     | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-03` | Chốt PostgreSQL hay hệ DB khác?                                                                     | TV1                    | **Must** trước ERD/API                  | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-04` | Access token/refresh token TTL và revoke khi logout/password reset ra sao?                          | TV1                    | **Must** trước Auth                     | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-05` | Chọn local/self-managed object storage nào, quota và backup ra sao?                                 | TV1 + TV3              | **Must** trước upload                   | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-06` | WebSocket chat: xác thực, reconnect, heartbeat và ordering message?                                 | TV1 + TV4              | **Must** trước chat integration         | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-07` | Có phê duyệt `ASM-07`: Buyer request + Seller confirm + Review? Nếu không, bằng chứng review là gì? | Cả nhóm                | Critical                                | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
-| `OQ-08` | Có cần status `RESERVED` không?                                                                     | Cả nhóm                | **Should**                              | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
-| `OQ-09` | Có triển khai website share fallback hay chỉ Android App Link/native share?                         | Cả nhóm                | **Should**                              | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
-| `OQ-10` | Có báo cáo user, report message hoặc block user không? Mặc định không nằm trong MVP.                | Cả nhóm                | **Could**/later                         | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
-| `OQ-11` | Danh mục do seed cố định hay Admin cần CRUD?                                                        | Cả nhóm                | **Should**                              | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
-| `OQ-12` | Ngưỡng validate: max price, max description, image count/size, avatar dimensions?                   | TV1 + TV3              | **Must** trước upload/product           | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-13` | Ngưỡng rate limit report/login và retention policy?                                                 | TV1                    | **Should**                              | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-14` | Email sender/SMTP relay hoặc provider nào sẽ được dùng?                                             | TV1                    | **Must** trước email verification/reset | ✅ **Đã chốt** (TV1, 2026-11-27)                                    |
-| `OQ-15` | Tên ứng dụng chính thức, domain link và scheme App Links?                                           | Cả nhóm                | **Should** trước share                  | 🟡 **Giả định** (TV2–TV4 chọn phương án đề xuất, chờ xác nhận thật) |
+| **ID**  | **Câu hỏi**                                                                                         | **Người chốt đề xuất** | **Mức ưu tiên**                         | **Trạng thái**                          |
+| ------- | --------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------- | --------------------------------------- |
+| `OQ-01` | Khách có được xem home/product/profile mà không đăng nhập?                                          | Cả nhóm                | **Must** trước API read                 | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
+| `OQ-02` | Có bắt buộc email verification trước mọi thao tác ghi không?                                        | TV1 + cả nhóm          | **Must** trước Auth                     | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-03` | Chốt PostgreSQL hay hệ DB khác?                                                                     | TV1                    | **Must** trước ERD/API                  | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-04` | Access token/refresh token TTL và revoke khi logout/password reset ra sao?                          | TV1                    | **Must** trước Auth                     | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-05` | Chọn local/self-managed object storage nào, quota và backup ra sao?                                 | TV1 + TV3              | **Must** trước upload                   | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-06` | WebSocket chat: xác thực, reconnect, heartbeat và ordering message?                                 | TV1 + TV4              | **Must** trước chat integration         | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-07` | Có phê duyệt `ASM-07`: Buyer request + Seller confirm + Review? Nếu không, bằng chứng review là gì? | Cả nhóm                | Critical                                | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
+| `OQ-08` | Có cần status `RESERVED` không?                                                                     | Cả nhóm                | **Should**                              | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
+| `OQ-09` | Có triển khai website share fallback hay chỉ Android App Link/native share?                         | Cả nhóm                | **Should**                              | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
+| `OQ-10` | Có báo cáo user, report message hoặc block user không? Mặc định không nằm trong MVP.                | Cả nhóm                | **Could**/later                         | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
+| `OQ-11` | Danh mục do seed cố định hay Admin cần CRUD?                                                        | Cả nhóm                | **Should**                              | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
+| `OQ-12` | Ngưỡng validate: max price, max description, image count/size, avatar dimensions?                   | TV1 + TV3              | **Must** trước upload/product           | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-13` | Ngưỡng rate limit report/login và retention policy?                                                 | TV1                    | **Should**                              | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-14` | Email sender/SMTP relay hoặc provider nào sẽ được dùng?                                             | TV1                    | **Must** trước email verification/reset | ✅ **Đã chốt** (TV1, 2026-11-27)         |
+| `OQ-15` | Tên ứng dụng chính thức, domain link và scheme App Links?                                           | Cả nhóm                | **Should** trước share                  | ✅ **Đã chốt** (Theo đề xuất, 2026-12-03) |
 
 ### 14.5. Nhật ký xác nhận của TV1
 
@@ -3378,19 +3378,19 @@ flowchart TD
 | `OQ-13` | Login: tối đa 5 lần sai/15 phút theo IP+email; report: tối đa 10/ngày/user; soft delete giữ 90 ngày; log giữ 30 ngày.                                                                                                                                                   | 2026-11-27 |
 | `OQ-14` | Dùng Gmail SMTP với App Password cho MVP (chủ yếu reset mật khẩu); thông tin đăng nhập SMTP lấy từ biến môi trường, không commit lên Git.                                                                                                                               | 2026-11-27 |
 
-### 14.6. Quyết định giả định cho câu hỏi của cả nhóm
+### 14.6. Nhật ký chốt các phương án đề xuất của cả nhóm
 
-> **Lưu ý:** TV1 giả định TV2–TV4 đều chọn phương án đề xuất. Chưa được TV2–TV4 xác nhận thực tế; cần họ xác nhận trước khi coi là đã chốt.
+> **Trạng thái:** Đã chốt áp dụng phương án đề xuất cho toàn bộ MVP (2026-12-03).
 
-| **ID**  | **Giả định**                                                                                                                                    | **Ngày**   |
+| **ID**  | **Quyết định đã chốt**                                                                                                                          | **Ngày**   |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| `OQ-01` | Khách được xem read-only home/product/profile công khai (không ghi dữ liệu); cần cho mở share link (`ASM-06`).                                  | 2026-11-27 |
-| `OQ-07` | Phê duyệt `ASM-07`: Buyer request + Seller confirm + Review; không gọi là "giao dịch đã xác minh độc lập".                                      | 2026-11-27 |
-| `OQ-08` | Không dùng status `RESERVED` trong MVP.                                                                                                         | 2026-11-27 |
-| `OQ-09` | Chỉ dùng native share + Android App Link; không làm website share fallback trong MVP.                                                           | 2026-11-27 |
-| `OQ-10` | Không báo cáo user/report message/block user trong MVP (giữ mặc định ngoài phạm vi).                                                            | 2026-11-27 |
-| `OQ-11` | Danh mục seed cố định; Admin không CRUD danh mục trong MVP.                                                                                     | 2026-11-27 |
-| `OQ-15` | Tên ứng dụng "Chợ Đồ Cũ Sinh Viên"; custom scheme tạm `chodocusv://`; domain link chưa có, dùng placeholder cho dev và chốt khi có domain thật. | 2026-11-27 |
+| `OQ-01` | Khách được xem read-only home/product/profile công khai (không ghi dữ liệu); cần cho mở share link (`ASM-06`).                                  | 2026-12-03 |
+| `OQ-07` | Phê duyệt `ASM-07`: Buyer request + Seller confirm + Review; không gọi là "giao dịch đã xác minh độc lập".                                      | 2026-12-03 |
+| `OQ-08` | Không dùng status `RESERVED` trong MVP.                                                                                                         | 2026-12-03 |
+| `OQ-09` | Chỉ dùng native share + Android App Link; không làm website share fallback trong MVP.                                                           | 2026-12-03 |
+| `OQ-10` | Không báo cáo user/report message/block user trong MVP (giữ mặc định ngoài phạm vi).                                                            | 2026-12-03 |
+| `OQ-11` | Danh mục seed cố định; Admin không CRUD danh mục trong MVP.                                                                                     | 2026-12-03 |
+| `OQ-15` | Tên ứng dụng "Chợ Đồ Cũ Sinh Viên"; custom scheme tạm `chodocusv://`; domain link chưa có, dùng placeholder cho dev và chốt khi có domain thật. | 2026-12-03 |
 
 ## 15. PHỤ LỤC
 

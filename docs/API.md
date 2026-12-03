@@ -7,7 +7,7 @@
 | Chủ sở hữu     | TV1 (Backend & tích hợp)                                                                                              |
 | Nguồn          | `SRS.md` v1.0 — mục 4.x (API Contract từng module), 8, 12.1                                                           |
 | Base path      | `/api/v1`                                                                                                             |
-| Trạng thái     | Dự thảo để TV2–TV4 rà soát; sau khi duyệt, thay đổi endpoint/schema phải có versioning hoặc thông báo breaking change |
+| Trạng thái     | Đã chốt v1.0 (2026-12-03) — Áp dụng triển khai MVP; thay đổi endpoint/schema sau mốc này phải có versioning hoặc thông báo breaking change |
 
 > **Nguyên tắc:** `API.md` là hợp đồng giữa Backend và Flutter. TV2–TV4 không tự giả định cấu trúc JSON khác tài liệu này; thiếu dữ liệu thì yêu cầu TV1 cập nhật hợp đồng. Nếu `API.md` và `SRS.md` mâu thuẫn, kiểm tra lại SRS rồi cập nhật cả hai.
 
@@ -88,7 +88,7 @@ Không trả stack trace hoặc thông tin database trong response public.
 
 ## 2. Cấu hình đã chốt
 
-Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` mục 14.5); backend phải cấu hình đúng.
+Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` mục 14.5–14.6); backend phải cấu hình đúng.
 
 | **Hạng mục**       | **Giá trị**                                                                                                             | **Mã**                          |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
@@ -103,8 +103,8 @@ Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` m�
 | Rate limit         | Login: 5 lần sai/15 phút theo IP+email; report: 10/ngày/user                                                            | `OQ-13`                         |
 | Retention          | Soft delete giữ 90 ngày; log giữ 30 ngày                                                                                | `OQ-13`                         |
 | Email gửi          | Gmail SMTP + App Password; thông tin lấy từ biến môi trường, không commit                                               | `OQ-14`                         |
-| Guest              | Xem read-only nội dung công khai; không ghi dữ liệu                                                                     | `OQ-01` (giả định, chờ TV2–TV4) |
-| Xác nhận giao dịch | Buyer request, Seller confirm, rồi Review (`ASM-07`)                                                                    | `OQ-07` (giả định, chờ TV2–TV4) |
+| Guest              | Xem read-only nội dung công khai; không ghi dữ liệu                                                                     | `OQ-01`                         |
+| Xác nhận giao dịch | Buyer request, Seller confirm, rồi Review (`ASM-07`)                                                                    | `OQ-07`                         |
 
 ## 3. Danh mục endpoint
 
@@ -649,7 +649,7 @@ optional. Server không tin `seller_id`, status, `created_at` do client gửi.
 }
 ```
 
-khi triển khai phải chốt response `200` hoặc `204`, không dùng lẫn.
+**Đã chốt:** Dùng response `200` kèm payload `status: "DELETED"` (không dùng `204`).
 
 **Lỗi:** `400` `PRODUCT_STATE_CONFLICT`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND`; `422` `VALIDATION_ERROR`; owner khác nhận `403` `PRODUCT_FORBIDDEN`; file sai trả `422` `FILE_INVALID`; file quá dung lượng trả `413` `FILE_TOO_LARGE`.
 
@@ -775,7 +775,7 @@ Lỗi: `400` `WISHLIST_INVALID`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND
 }
 ```
 
-WebSocket handshake: wss://\<api-host\>`/api/v1/ws/chat`; Authorization qua secure WebSocket subprotocol hoặc cơ chế handshake TV1 quy định; không đặt token trong URL query – **[Bổ sung hợp lý / Giả định]**.
+WebSocket handshake: `wss://<api-host>/api/v1/ws/chat?token=<access_token>` (JWT qua query param ở handshake theo `OQ-06`; server không ghi query string chứa token vào log).
 
 **Client event**
 
