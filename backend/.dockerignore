@@ -1,0 +1,33 @@
+# Môi trường ảo (tránh ghi đè /code/.venv trong container)
+.venv/
+venv/
+env/
+
+# Cache & file biên dịch của Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Git & Docker
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose*.yml
+
+# Biến môi trường & thông tin nhạy cảm
+.env
+.env.*
+*.pem
+*.key
+
+# IDE & hệ điều hành
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
