@@ -14,7 +14,9 @@ if TYPE_CHECKING:
     from app.models.admin_audit_log import AdminAuditLog
     from app.models.conversation import Conversation
     from app.models.message import Message
+    from app.models.password_reset_token import PasswordResetToken
     from app.models.product import Product
+    from app.models.refresh_session import RefreshSession
     from app.models.report import Report
     from app.models.review import Review
     from app.models.stored_file import StoredFile
@@ -31,7 +33,7 @@ class UserStatus(StrEnum):
     BANNED = "BANNED"
 
 
-class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Thực thể người dùng hệ thống (Sinh viên / Người bán / Người mua / Admin)."""
 
     __tablename__ = "users"
@@ -108,3 +110,11 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         foreign_keys="Report.reporter_id",
     )
     admin_audit_logs: Mapped[list[AdminAuditLog]] = relationship(back_populates="admin")
+    refresh_sessions: Mapped[list[RefreshSession]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    password_reset_tokens: Mapped[list[PasswordResetToken]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )

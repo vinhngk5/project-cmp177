@@ -13,9 +13,9 @@
 
 | Thứ tự | Branch | Trạng thái | Mục tiêu | API / Mục liên quan | Ghi chú phụ thuộc |
 |---:|---|:---:|---|---|---|
-| 1 | `feat/backend-setup` | `[~]` | Có Backend chạy được | `SRS 3.2`, `GET /api/v1/health` | Đã dựng khung FastAPI + DB; còn thiếu prefix `/api/v1` & health endpoint |
-| 2 | `feat/database-schema` | `[~]` | Hoàn thành ERD và migration | `SRS 10`, `SRS 15.1` | Đã có 3 Mixin + 12 ORM models; cần Alembic migration, bảng `refresh_sessions` & seed |
-| 3 | `feat/api-contract` | `[~]` | Chốt API cho toàn nhóm | `API.md`, `SRS 8`, `SRS 14.4–14.6` | Đã chốt `SRS.md`, `API.md` và toàn bộ `OQ`; còn dựng code Envelope/Exception & `Settings` |
+| 1 | `feat/backend-setup` | `[x]` | Có Backend chạy được | `SRS 3.2`, `GET /api/v1/health` | Đã xong FastAPI + DB + CORS + gom router `app/api/v1` + `/api/v1/health` + `pytest` |
+| 2 | `feat/database-schema` | `[~]` | Hoàn thành ERD và migration | `SRS 10`, `SRS 15.1` | Đã xong 14 ORM models, Alembic async, `0001_initial_schema.py` & `scripts/seed.py`; chỉ còn chạy trên PostgreSQL local |
+| 3 | `feat/api-contract` | `[x]` | Chốt API cho toàn nhóm | `API.md`, `SRS 8`, `SRS 14.4–14.6` | Đã chốt `SRS.md`/`API.md`, mở rộng `Settings`, xong Envelope + `X-Request-ID` + Exception Handlers (`app/shared/`) |
 | 4 | `feat/backend-auth` | `[ ]` | Hoàn thành xác thực | `API-AUTH-01..07` | Mở khóa cho TV2 làm Screen 1 (Login/Register) |
 | 5 | `feat/backend-security` | `[ ]` | Hoàn thành phân quyền | `SRS 11`, `OQ-13` | Guards phân quyền server-side, `BANNED` check, rate limit, Privacy rules |
 | 6 | `feat/profile-api` | `[ ]` | Hoàn thành User/Profile API | `API-PROFILE-01..03` | `avatar_file_id` phụ thuộc API upload file (có thể cho nullable trước) |
@@ -40,22 +40,23 @@
 - [x] Tạo `Settings` & `.env.example` cho DB Write/Read URL và Connection Pool (`app/core/config.py`)
 - [x] Tạo `DatabaseManager` tách Read/Write session (`app/core/database.py`)
 - [x] Khởi tạo FastAPI lifespan (`app/main.py`)
-- [ ] Gắn router prefix `/api/v1` và bổ sung `GET /api/v1/health` (không lộ credential/connection string)
+- [x] Tách router tổng `app/api/v1/router.py` (prefix `/api/v1`) và bổ sung slice `app/features/health/router.py` (`GET /api/v1/health`, không lộ credential/connection string)
 
 ### 2. `feat/database-schema`
 - [x] Tạo các Mixin dùng chung trong `app/core/database.py` (`UUIDPrimaryKeyMixin`, `CreatedAtMixin`, `TimestampMixin`)
 - [x] Tạo 12 model thực thể theo mục 10 SRS trong `app/models/` (`User`, `Category`, `Product`, `ProductImage`, `Conversation`, `Message`, `Wishlist`, `PurchaseConfirmation`, `Review`, `Report`, `AdminAuditLog`, `StoredFile`)
-- [x] Kiểm tra `ruff`, `mypy` và `configure_mappers()` nhận diện đủ 12 bảng
-- [ ] Bổ sung model `RefreshSession` (và `PasswordResetToken` nếu lưu DB) theo quyết định `OQ-04`
-- [ ] Cài đặt & cấu hình Alembic (async) gắn với `Base.metadata`
-- [ ] Tạo và chạy migration đầu tiên trên PostgreSQL
-- [ ] Tạo script seed 8 danh mục ban đầu (`SRS 15.1`) và tài khoản `ADMIN` mẫu cho dev/test
+- [x] Bổ sung model `RefreshSession` và `PasswordResetToken` theo quyết định `OQ-04` (tổng 14 bảng, kế thừa `Base` trước mixin)
+- [x] Kiểm tra `ruff`, `mypy` và `configure_mappers()` nhận diện đủ 14 bảng
+- [x] Cài đặt & cấu hình Alembic (async) gắn với `Base.metadata` (`backend/alembic/env.py`)
+- [x] Tạo migration khởi tạo 14 bảng (`alembic/versions/0001_initial_schema.py`) và kiểm tra SQL PostgreSQL
+- [x] Tạo script seed 8 danh mục ban đầu (`SRS 15.1`) và tài khoản `ADMIN` mẫu cho dev/test (`backend/scripts/seed.py`)
+- [ ] Chạy `alembic upgrade head` và `python -m scripts.seed` trên PostgreSQL local
 
 ### 3. `feat/api-contract`
 - [x] Hoàn thiện tài liệu `docs/API.md` v1.0 mô tả đầy đủ endpoint, payload và error catalog
 - [x] Chốt các Open Questions (`OQ-01, 07, 08, 09, 10, 11, 15`), `API-PRODUCT-06` (`200`), WebSocket handshake (`OQ-06`) trong `SRS.md` và `API.md`
-- [ ] Bổ sung cấu hình `Settings` cho JWT, local storage path (`OQ-05`), Gmail SMTP (`OQ-14`), rate limit (`OQ-13`), CORS
-- [ ] Cài đặt Response Envelope chuẩn (`data`/`error`/`meta`), middleware `X-Request-ID` và Global Exception Handlers (`422`, `401`, `403`, `404`, `409`, `429`, `500`)
+- [x] Bổ sung cấu hình `Settings` cho JWT, local storage path (`OQ-05`), Gmail SMTP (`OQ-14`), rate limit (`OQ-13`), CORS
+- [x] Cài đặt Response Envelope chuẩn (`data`/`error`/`meta`), middleware `X-Request-ID`, Global Exception Handlers (`app/shared/`) và `pytest` kiểm thử
 
 ### 4. `feat/backend-auth`
 - [ ] Cài đặt password hashing (Argon2/bcrypt) và JWT Access Token (TTL 15 phút) + Opaque Refresh Token (TTL 30 ngày, lưu hash)

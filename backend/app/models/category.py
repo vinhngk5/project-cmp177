@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from app.models.product import Product
 
 
-class Category(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class Category(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Thực thể danh mục sản phẩm."""
 
     __tablename__ = "categories"

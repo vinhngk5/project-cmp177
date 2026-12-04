@@ -23,7 +23,7 @@ class PurchaseConfirmationStatus(StrEnum):
     REJECTED = "REJECTED"
 
 
-class PurchaseConfirmation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class PurchaseConfirmation(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể xác nhận giao dịch hai bên (ASM-07)."""
 
     __tablename__ = "purchase_confirmations"

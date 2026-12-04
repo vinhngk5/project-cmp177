@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class Review(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class Review(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể đánh giá người bán sau xác nhận giao dịch."""
 
     __tablename__ = "reviews"

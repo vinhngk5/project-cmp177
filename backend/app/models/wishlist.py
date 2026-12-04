@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class Wishlist(CreatedAtMixin, Base):
+class Wishlist(Base, CreatedAtMixin):
     """Thực thể lưu tin yêu thích của người dùng (khóa chính kết hợp)."""
 
     __tablename__ = "wishlists"

@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
     "fastapi[standard]>=0.165.0",
     "pydantic>=2.14.4",
@@ -32,7 +33,7 @@ python_version = "3.14"
 strict = true
 explicit_package_bases = true
 plugins = ["pydantic.mypy"]
-files = ["app"]
+files = ["app", "scripts"]
 
 [[tool.mypy.overrides]]
 module = "tests.*"

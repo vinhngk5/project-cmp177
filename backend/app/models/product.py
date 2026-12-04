@@ -49,7 +49,7 @@ class ProductStatus(StrEnum):
     DELETED = "DELETED"
 
 
-class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class Product(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Thực thể tin đăng bán / cho tặng đồ cũ."""
 
     __tablename__ = "products"

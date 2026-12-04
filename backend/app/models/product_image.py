@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from app.models.stored_file import StoredFile
 
 
-class ProductImage(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class ProductImage(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể ảnh gắn với tin đăng sản phẩm."""
 
     __tablename__ = "product_images"

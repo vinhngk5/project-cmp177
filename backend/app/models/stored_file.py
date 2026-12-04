@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class StoredFile(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class StoredFile(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể metadata của tệp lưu trữ trên storage tự quản lý."""
 
     __tablename__ = "stored_files"

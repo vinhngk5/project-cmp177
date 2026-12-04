@@ -26,7 +26,7 @@ class ReportStatus(StrEnum):
     REJECTED = "REJECTED"
 
 
-class Report(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class Report(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể báo cáo vi phạm tin đăng."""
 
     __tablename__ = "reports"

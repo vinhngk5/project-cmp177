@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class AdminAuditLog(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class AdminAuditLog(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể nhật ký kiểm duyệt của Admin (append-only)."""
 
     __tablename__ = "admin_audit_logs"

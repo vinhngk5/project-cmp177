@@ -19,7 +19,7 @@ class MessageType(StrEnum):
     SYSTEM = "SYSTEM"
 
 
-class Message(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+class Message(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
     """Thực thể tin nhắn trong hội thoại."""
 
     __tablename__ = "messages"

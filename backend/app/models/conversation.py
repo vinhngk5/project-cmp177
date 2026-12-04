@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 
-class Conversation(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+class Conversation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     """Thực thể hội thoại giữa người mua và người bán gắn với một sản phẩm."""
 
     __tablename__ = "conversations"
