@@ -1,0 +1,8 @@
+from fastapi import APIRouter
+
+from app.features.health.router import router as health_router
+
+api_v1_router = APIRouter(prefix="/api/v1")
+
+# Gom toàn bộ router từ các vertical slice trong app/features/
+api_v1_router.include_router(health_router)
