@@ -54,6 +54,14 @@ class Conversation(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         DateTime(timezone=True),
         nullable=True,
     )
+    buyer_last_read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    seller_last_read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
 
     product: Mapped[Product] = relationship(back_populates="conversations")
     buyer: Mapped[User] = relationship(
