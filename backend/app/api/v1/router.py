@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.features.admin.router import router as admin_router
 from app.features.auth.router import router as auth_router
 from app.features.chat.router import router as chat_router
 from app.features.files.router import router as files_router
@@ -24,3 +25,4 @@ api_v1_router.include_router(chat_router)
 api_v1_router.include_router(transactions_router)
 api_v1_router.include_router(share_router)
 api_v1_router.include_router(reports_router)
+api_v1_router.include_router(admin_router)
