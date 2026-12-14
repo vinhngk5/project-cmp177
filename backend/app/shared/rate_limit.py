@@ -140,6 +140,36 @@ report_rate_limiter = RedisSlidingWindowRateLimiter(
     key_prefix="rl:report",
 )
 
+register_rate_limiter = RedisSlidingWindowRateLimiter(
+    max_requests=settings.register_rate_limit_max_attempts,
+    window_seconds=settings.register_rate_limit_window_seconds,
+    key_prefix="rl:register",
+)
+
+password_reset_rate_limiter = RedisSlidingWindowRateLimiter(
+    max_requests=settings.password_reset_rate_limit_max_attempts,
+    window_seconds=settings.password_reset_rate_limit_window_seconds,
+    key_prefix="rl:pwd_reset",
+)
+
+email_verify_resend_rate_limiter = RedisSlidingWindowRateLimiter(
+    max_requests=settings.password_reset_rate_limit_max_attempts,
+    window_seconds=settings.password_reset_rate_limit_window_seconds,
+    key_prefix="rl:email_verify",
+)
+
+oauth_login_rate_limiter = RedisSlidingWindowRateLimiter(
+    max_requests=settings.oauth_login_rate_limit_max_attempts,
+    window_seconds=settings.oauth_login_rate_limit_window_seconds,
+    key_prefix="rl:oauth_login",
+)
+
+file_upload_rate_limiter = RedisSlidingWindowRateLimiter(
+    max_requests=settings.file_upload_rate_limit_max_attempts,
+    window_seconds=settings.file_upload_rate_limit_window_seconds,
+    key_prefix="rl:file_upload",
+)
+
 
 def _login_identifier(client_ip: str, email: str) -> str:
     return f"{client_ip}:{email.strip().lower()}"
@@ -188,5 +218,84 @@ async def enforce_report_rate_limit(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             code="REPORT_RATE_LIMITED",
             message="Bạn đã gửi quá số lượng báo cáo cho phép trong 24 giờ.",
+            headers={"Retry-After": str(limit_status.retry_after)},
+        )
+
+
+async def enforce_register_rate_limit(
+    redis: redis_async.Redis,
+    client_ip: str,
+) -> None:
+    """Giới hạn tần suất đăng ký tài khoản theo địa chỉ IP."""
+    limit_status = await register_rate_limiter.consume(redis, client_ip)
+    if not limit_status.allowed:
+        raise AppException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMITED",
+            message="Bạn đã gửi quá nhiều yêu cầu đăng ký. Vui lòng thử lại sau.",
+            headers={"Retry-After": str(limit_status.retry_after)},
+        )
+
+
+async def enforce_password_reset_rate_limit(
+    redis: redis_async.Redis,
+    client_ip: str,
+    identifier: str = "",
+) -> None:
+    """Giới hạn tần suất yêu cầu quên hoặc đặt lại mật khẩu."""
+    key = f"{client_ip}:{identifier.strip().lower()}" if identifier else client_ip
+    limit_status = await password_reset_rate_limiter.consume(redis, key)
+    if not limit_status.allowed:
+        raise AppException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMITED",
+            message="Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau.",
+            headers={"Retry-After": str(limit_status.retry_after)},
+        )
+
+
+async def enforce_email_verification_resend_rate_limit(
+    redis: redis_async.Redis,
+    client_ip: str,
+    email: str,
+) -> None:
+    """Giới hạn tần suất gửi lại email xác minh tài khoản."""
+    key = _login_identifier(client_ip, email)
+    limit_status = await email_verify_resend_rate_limiter.consume(redis, key)
+    if not limit_status.allowed:
+        raise AppException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMITED",
+            message="Bạn đã yêu cầu gửi lại email xác minh quá nhiều lần. Vui lòng thử lại sau.",
+            headers={"Retry-After": str(limit_status.retry_after)},
+        )
+
+
+async def enforce_oauth_login_rate_limit(
+    redis: redis_async.Redis,
+    client_ip: str,
+) -> None:
+    """Giới hạn tần suất đăng nhập OAuth2 theo địa chỉ IP."""
+    limit_status = await oauth_login_rate_limiter.consume(redis, client_ip)
+    if not limit_status.allowed:
+        raise AppException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMITED",
+            message="Bạn đã gửi quá nhiều yêu cầu đăng nhập. Vui lòng thử lại sau.",
+            headers={"Retry-After": str(limit_status.retry_after)},
+        )
+
+
+async def enforce_file_upload_rate_limit(
+    redis: redis_async.Redis,
+    user_id: uuid.UUID,
+) -> None:
+    """Giới hạn tần suất tải ảnh lên theo từng người dùng."""
+    limit_status = await file_upload_rate_limiter.consume(redis, str(user_id))
+    if not limit_status.allowed:
+        raise AppException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="RATE_LIMITED",
+            message="Bạn đã tải ảnh lên quá số lượng cho phép. Vui lòng thử lại sau.",
             headers={"Retry-After": str(limit_status.retry_after)},
         )

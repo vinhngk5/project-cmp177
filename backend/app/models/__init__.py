@@ -2,6 +2,7 @@ from app.core.database import Base
 from app.models.admin_audit_log import AdminAuditLog
 from app.models.category import Category
 from app.models.conversation import Conversation
+from app.models.email_verification_token import EmailVerificationToken
 from app.models.message import Message, MessageType
 from app.models.password_reset_token import PasswordResetToken
 from app.models.product import Product, ProductCondition, ProductStatus
@@ -19,6 +20,7 @@ __all__ = [
     "Base",
     "Category",
     "Conversation",
+    "EmailVerificationToken",
     "Message",
     "MessageType",
     "PasswordResetToken",

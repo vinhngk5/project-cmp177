@@ -160,3 +160,44 @@ class ForgotPasswordResponseData(BaseModel):
 
 class ResetPasswordResponseData(BaseModel):
     password_reset: bool = True
+
+
+class VerifyEmailRequest(BaseModel):
+    verification_token: str = Field(min_length=16, max_length=256)
+
+    @field_validator("verification_token")
+    @classmethod
+    def strip_verification_token(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Token xác minh email không được để trống.")
+        return trimmed
+
+
+class VerifyEmailResponseData(BaseModel):
+    email_verified: bool = True
+
+
+class ResendVerificationEmailRequest(BaseModel):
+    email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: EmailStr) -> str:
+        return str(value).strip().lower()
+
+
+class ResendVerificationEmailResponseData(BaseModel):
+    message: str
+
+
+class GoogleOAuthLoginRequest(BaseModel):
+    id_token: str = Field(min_length=20, max_length=4096)
+
+    @field_validator("id_token")
+    @classmethod
+    def strip_id_token(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("Google ID token không được để trống.")
+        return trimmed

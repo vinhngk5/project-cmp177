@@ -13,6 +13,7 @@ from app.core.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
 if TYPE_CHECKING:
     from app.models.admin_audit_log import AdminAuditLog
     from app.models.conversation import Conversation
+    from app.models.email_verification_token import EmailVerificationToken
     from app.models.message import Message
     from app.models.password_reset_token import PasswordResetToken
     from app.models.product import Product
@@ -115,6 +116,10 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         cascade="all, delete-orphan",
     )
     password_reset_tokens: Mapped[list[PasswordResetToken]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+    email_verification_tokens: Mapped[list[EmailVerificationToken]] = relationship(
         back_populates="user",
         cascade="all, delete-orphan",
     )

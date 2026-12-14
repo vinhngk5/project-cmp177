@@ -146,6 +146,7 @@
 
 ---
 
-## 3. Ghi chú cần siết trước khi triển khai Production
-- [x] **Tùy chọn giới hạn domain email khi đăng ký:** Đã hỗ trợ cấu hình `ALLOWED_EMAIL_DOMAINS` trong `.env` (mặc định `[]` cho phép mọi email, bật lên khi cần chỉ cho phép email trường).
-- [ ] **Xác minh email bằng OTP/link kích hoạt:** Bổ sung thêm bước xác nhận sở hữu hộp thư thật qua SMTP nếu mở rộng ngoài phạm vi MVP.
+## 3. Ghi chú bảo mật trước khi triển khai Production
+- [x] **Tùy chọn giới hạn domain email khi đăng ký:** Đã hỗ trợ `ALLOWED_EMAIL_DOMAINS` trong `.env`.
+- [x] **Xác minh email thật qua SMTP & Google OAuth2:** Đã triển khai `API-AUTH-08..10` (`email_verification_tokens`, `REQUIRE_EMAIL_VERIFICATION`, `POST /auth/oauth/google`).
+- [x] **Gia cố bảo mật mở rộng:** Đã bổ sung Redis rate limit cho toàn bộ Auth/Upload, WebSocket `Authorization: Bearer` header, Security Headers (`nosniff`, `DENY`, `no-referrer`), và script `scripts/cleanup_orphan_files.py`.

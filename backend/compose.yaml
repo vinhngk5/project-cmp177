@@ -47,7 +47,7 @@ services:
       DB_READ_URL: postgresql+asyncpg://${POSTGRES_USER:-cmp177}:${POSTGRES_PASSWORD:-cmp177_dev_password}@postgres:5432/${POSTGRES_DB:-cmp177}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-demo-jwt-secret-key-at-least-32-chars}
       LOG_TO_FILE: "false"
-    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed"]
+    command: ["sh", "-c", "alembic upgrade head && python -m scripts.seed --with-sample-products"]
 
   api:
     build:

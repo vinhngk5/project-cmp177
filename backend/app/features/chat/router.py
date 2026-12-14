@@ -127,13 +127,22 @@ async def _heartbeat_loop(websocket: WebSocket) -> None:
         await websocket.send_json({"event": "ping", "data": {}})
 
 
+def _extract_ws_token(websocket: WebSocket) -> str:
+    auth_header = websocket.headers.get("authorization", "").strip()
+    if auth_header:
+        scheme, _, credentials = auth_header.partition(" ")
+        if scheme.lower() == "bearer" and credentials.strip():
+            return credentials.strip()
+    return websocket.query_params.get("token", "").strip()
+
+
 @router.websocket("/ws/chat")
 async def ws_chat_endpoint(
     websocket: WebSocket,
     session: Annotated[AsyncSession, Depends(get_write_session)],
     redis_client: Annotated[redis_async.Redis, Depends(get_redis_client)],
 ) -> None:
-    token = websocket.query_params.get("token", "").strip()
+    token = _extract_ws_token(websocket)
     if not token:
         await websocket.close(code=4401)
         return

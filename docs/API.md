@@ -118,7 +118,9 @@ Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` m�
 | Auth                              | `API-AUTH-05`    | GET        | `/api/v1/auth/me`                                      | Bearer                                                 | User hiện tại                                                     |
 | Auth                              | `API-AUTH-06`    | POST       | `/api/v1/auth/password/forgot`                         | Public                                                 | Gửi email reset                                                   |
 | Auth                              | `API-AUTH-07`    | POST       | `/api/v1/auth/password/reset`                          | Reset token                                            | Đặt lại mật khẩu                                                  |
-| Auth                              | `API-AUTH-08`    | POST       | `/api/v1/auth/email/verify`                            | Verification token                                     | Xác minh email (tùy chọn, làm sau MVP)                            |
+| Auth                              | `API-AUTH-08`    | POST       | `/api/v1/auth/email/verify`                            | Verification token                                     | Xác minh email bằng token dùng một lần                            |
+| Auth                              | `API-AUTH-09`    | POST       | `/api/v1/auth/email/resend`                            | Public (rate-limited)                                  | Gửi lại mã xác minh email qua SMTP                                |
+| Auth                              | `API-AUTH-10`    | POST       | `/api/v1/auth/oauth/google`                            | Google ID token                                        | Đăng nhập / đăng ký nhanh bằng Google OAuth2                      |
 | Profile                           | `API-PROFILE-01` | GET        | `/api/v1/users/me`                                     | Bearer                                                 | Hồ sơ của mình                                                    |
 | Profile                           | `API-PROFILE-02` | PATCH      | `/api/v1/users/me`                                     | Bearer                                                 | Cập nhật hồ sơ                                                    |
 | Profile                           | `API-PROFILE-03` | GET        | `/api/v1/users/{user_id}`                              | Public hoặc Bearer                                     | Hồ sơ công khai                                                   |
@@ -343,7 +345,12 @@ Response: `204`, không body.
 }
 ```
 
-**Lỗi:** `401` `AUTH_INVALID_CREDENTIALS` khi sai credentials hoặc token không hợp lệ; `403` `ACCOUNT_BANNED` / `EMAIL_NOT_VERIFIED`; `404` `AUTH_USER_NOT_FOUND` khi có target user; `409` `AUTH_EMAIL_EXISTS` khi email đăng ký đã tồn tại; `422` `VALIDATION_ERROR`. `404` `AUTH_USER_NOT_FOUND` khi có target user; `422` `VALIDATION_ERROR`; email trùng register trả `409` `AUTH_EMAIL_EXISTS` – **[Bổ sung hợp lý / Giả định]**. Response Error Envelope xem mục 8.2.
+**Lỗi:** `401` `AUTH_INVALID_CREDENTIALS` khi sai credentials hoặc token/Google ID token không hợp lệ; `403` `ACCOUNT_BANNED` / `AUTH_EMAIL_NOT_VERIFIED`; `404` `AUTH_USER_NOT_FOUND` khi có target user; `409` `AUTH_EMAIL_EXISTS` khi email đăng ký đã tồn tại; `422` `VALIDATION_ERROR` / `AUTH_EMAIL_DOMAIN_NOT_ALLOWED`; `429` `RATE_LIMITED` (kèm header `Retry-After`) khi vượt hạn mức cho `login`, `register`, `password/forgot`, `password/reset`, `email/resend`, `oauth/google`; `503` `AUTH_OAUTH_NOT_CONFIGURED` nếu chưa cấu hình `GOOGLE_OAUTH_CLIENT_IDS`. Response Error Envelope xem mục 8.2.
+
+**Xác minh email & Google OAuth2 (`API-AUTH-08..10`):**
+- `POST /api/v1/auth/email/verify`: body `{"verification_token": "..."}` → `200 {"data": {"email_verified": true}}`.
+- `POST /api/v1/auth/email/resend`: body `{"email": "..."}` → `202 {"data": {"message": "..."}}` (thông điệp trung tính chống dò email).
+- `POST /api/v1/auth/oauth/google`: body `{"id_token": "<Google ID Token từ Flutter google_sign_in>"}` → `200` trả về `LoginResponseData` giống `API-AUTH-02` (tự động tạo hoặc liên kết user với `email_verified=true`).
 
 | **Trường**              | **Kiểu**          | **Bắt buộc** | **Quy tắc**                                                         |
 | ----------------------- | ----------------- | ------------ | ------------------------------------------------------------------- |
@@ -527,9 +534,9 @@ Lỗi: `400` `PRODUCT_QUERY_INVALID`; `401` chỉ khi endpoint yêu cầu auth t
 | `API-PRODUCT-06` | `DELETE /api/v1/products/{product_id}`         | Bearer + Owner                                         | Soft delete                                                       |
 | `API-PRODUCT-07` | `GET /api/v1/users/me/products`                | Bearer                                                 | Tin của tôi                                                       |
 
-**Request – `API-FILE-01`:** multipart/form-data, field file kiểu binary, Header Bearer; không gửi JSON. FastAPI kiểm tra file và ghi vào storage server-side.
+**Request – `API-FILE-01`:** `multipart/form-data`, field `file` kiểu binary, field `purpose` (`product` mặc định hoặc `avatar` — hỗ trợ gửi trong **multipart form-data** lẫn query `?purpose=avatar`), Header Bearer; có rate limit theo user (`429 RATE_LIMITED`). FastAPI kiểm tra file và ghi vào storage server-side.
 
-**`API-FILE-03`:** GET không có body; thành công trả bytes của ảnh với Content-Type: image/jpeg\|image/png\|image/webp, Cache-Control phù hợp và ETag nếu được hỗ trợ. Flutter chỉ tải ảnh từ URL FastAPI dạng `/api/v1/files/{file_id}/content`; tuyệt đối không nhận storage key hoặc URL nội bộ để gọi trực tiếp.
+**`API-FILE-03`:** GET không có body; thành công trả bytes của ảnh với `Content-Type: image/jpeg|image/png|image/webp`, `Cache-Control`, `ETag` và `X-Content-Type-Options: nosniff`. Flutter chỉ tải ảnh từ URL FastAPI dạng `/api/v1/files/{file_id}/content`; tuyệt đối không nhận storage key hoặc URL nội bộ để gọi trực tiếp.
 
 **Response `201` – `API-FILE-01`**
 
@@ -727,7 +734,7 @@ Lỗi: `400` `WISHLIST_INVALID`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND
 | `API-CHAT-02` | `POST /api/v1/conversations`              | Bearer               | Tìm/tạo hội thoại   |
 | `API-CHAT-03` | `GET /api/v1/conversations/{id}/messages` | Bearer + Participant | Lịch sử             |
 | `API-CHAT-04` | `POST /api/v1/conversations/{id}/read`    | Bearer + Participant | Đánh dấu đã đọc     |
-| `API-CHAT-05` | WS `/api/v1/ws/chat`                      | Bearer handshake     | Real-time events    |
+| `API-CHAT-05` | WS `/api/v1/ws/chat`                      | Bearer handshake (`Authorization: Bearer` ưu tiên; hỗ trợ fallback `?token=`) | Real-time events    |
 
 **Request – `API-CHAT-02`**
 

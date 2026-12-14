@@ -146,7 +146,7 @@ def test_full_c2c_lifecycle_and_privacy_audit(
     upload = api_client.post(
         "/api/v1/files/images",
         headers=seller_headers,
-        data={"purpose": "PRODUCT_IMAGE"},
+        data={"purpose": "product"},
         files={"file": ("item.png", _make_png_bytes(), "image/png")},
     )
     assert upload.status_code == 201
@@ -254,7 +254,7 @@ def test_full_c2c_lifecycle_and_privacy_audit(
     upload_2 = api_client.post(
         "/api/v1/files/images",
         headers=seller_headers,
-        data={"purpose": "PRODUCT_IMAGE"},
+        data={"purpose": "product"},
         files={"file": ("item2.png", _make_png_bytes(), "image/png")},
     )
     assert upload_2.status_code == 201

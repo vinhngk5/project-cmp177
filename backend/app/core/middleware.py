@@ -38,6 +38,9 @@ class RequestIDMiddleware:
                 status_code = int(message["status"])
                 response_headers = MutableHeaders(scope=message)
                 response_headers[REQUEST_ID_HEADER] = request_id
+                response_headers.setdefault("X-Content-Type-Options", "nosniff")
+                response_headers.setdefault("X-Frame-Options", "DENY")
+                response_headers.setdefault("Referrer-Policy", "no-referrer")
             await send(message)
 
         try:

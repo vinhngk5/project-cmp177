@@ -41,3 +41,27 @@ async def send_password_reset_email(recipient_email: str, reset_token: str) -> N
         await asyncio.to_thread(_send_smtp_message, message)
     except smtplib.SMTPException, OSError:
         logger.exception("Không thể gửi email đặt lại mật khẩu qua SMTP.")
+
+
+async def send_email_verification_email(recipient_email: str, verification_token: str) -> None:
+    """Gửi email chứa mã xác minh tài khoản qua SMTP mà không chặn event loop."""
+    if not settings.smtp_username or not settings.smtp_password:
+        logger.warning("Chưa cấu hình tài khoản SMTP; bỏ qua gửi email xác minh tài khoản.")
+        return
+
+    from_email = settings.smtp_from_email or settings.smtp_username
+    message = EmailMessage()
+    message["Subject"] = "Xác minh email tài khoản - Chợ Đồ Cũ Sinh Viên"
+    message["From"] = from_email
+    message["To"] = recipient_email
+    message.set_content(
+        "Cảm ơn bạn đã đăng ký tài khoản Chợ Đồ Cũ Sinh Viên.\n\n"
+        f"Mã xác minh email (dùng một lần, có hiệu lực {settings.email_verification_token_expire_minutes} phút):\n"
+        f"{verification_token}\n\n"
+        "Nếu bạn không thực hiện đăng ký này, vui lòng bỏ qua email này."
+    )
+
+    try:
+        await asyncio.to_thread(_send_smtp_message, message)
+    except smtplib.SMTPException, OSError:
+        logger.exception("Không thể gửi email xác minh tài khoản qua SMTP.")

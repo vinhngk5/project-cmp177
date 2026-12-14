@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -17,10 +18,12 @@ from app.core.security import (
     hash_password_async,
     verify_password_async,
 )
+from app.features.auth.oauth import verify_google_id_token
 from app.features.auth.schemas import (
     AuthUserResponse,
     ForgotPasswordRequest,
     ForgotPasswordResponseData,
+    GoogleOAuthLoginRequest,
     LoginRequest,
     LoginResponseData,
     LoginUserSummary,
@@ -29,20 +32,30 @@ from app.features.auth.schemas import (
     RefreshResponseData,
     RegisterRequest,
     RegisterResponseData,
+    ResendVerificationEmailRequest,
+    ResendVerificationEmailResponseData,
     ResetPasswordRequest,
     ResetPasswordResponseData,
+    VerifyEmailRequest,
+    VerifyEmailResponseData,
 )
+from app.models.email_verification_token import EmailVerificationToken
 from app.models.password_reset_token import PasswordResetToken
 from app.models.refresh_session import RefreshSession
 from app.models.user import User, UserRole, UserStatus
 from app.shared.exceptions import AppException
 from app.shared.rate_limit import (
+    enforce_email_verification_resend_rate_limit,
     enforce_login_rate_limit,
+    enforce_oauth_login_rate_limit,
+    enforce_password_reset_rate_limit,
+    enforce_register_rate_limit,
     record_login_failure,
     reset_login_rate_limit,
 )
 
 _FORGOT_PASSWORD_MESSAGE = "Nếu email hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi."
+_RESEND_VERIFICATION_MESSAGE = "Nếu email hợp lệ và chưa xác minh, mã xác minh mới sẽ được gửi."
 
 
 def _ensure_utc(value: datetime) -> datetime:
@@ -83,8 +96,12 @@ def _is_email_domain_allowed(email: str) -> bool:
 
 async def register_user(
     session: AsyncSession,
+    redis: redis_async.Redis,
+    client_ip: str,
     payload: RegisterRequest,
-) -> RegisterResponseData:
+) -> tuple[RegisterResponseData, tuple[str, str] | None]:
+    await enforce_register_rate_limit(redis, client_ip)
+
     if not _is_email_domain_allowed(payload.email):
         raise AppException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -109,7 +126,24 @@ async def register_user(
         email_verified=False,
     )
     session.add(user)
+
+    verification_delivery: tuple[str, str] | None = None
+    verification_required = settings.require_email_verification
     try:
+        await session.flush()
+        if verification_required:
+            raw_verify_token = generate_opaque_token()
+            expires_at = datetime.now(UTC) + timedelta(
+                minutes=settings.email_verification_token_expire_minutes
+            )
+            session.add(
+                EmailVerificationToken(
+                    user_id=user.id,
+                    token_hash=hash_opaque_token(raw_verify_token),
+                    expires_at=expires_at,
+                )
+            )
+            verification_delivery = (user.email, raw_verify_token)
         await session.commit()
     except IntegrityError as exc:
         await session.rollback()
@@ -120,9 +154,12 @@ async def register_user(
         ) from exc
 
     await session.refresh(user)
-    return RegisterResponseData(
-        user=AuthUserResponse.model_validate(user),
-        verification_required=False,
+    return (
+        RegisterResponseData(
+            user=AuthUserResponse.model_validate(user),
+            verification_required=verification_required,
+        ),
+        verification_delivery,
     )
 
 
@@ -148,6 +185,13 @@ async def login_user(
             status_code=status.HTTP_403_FORBIDDEN,
             code="ACCOUNT_BANNED",
             message="Tài khoản của bạn đã bị khóa.",
+        )
+
+    if settings.require_email_verification and not user.email_verified:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="AUTH_EMAIL_NOT_VERIFIED",
+            message="Vui lòng xác minh email trước khi đăng nhập.",
         )
 
     access_token, expires_in = create_access_token(user.id, user.role.value)
@@ -275,8 +319,11 @@ def get_current_user_profile(current_user: User) -> AuthUserResponse:
 
 async def request_password_reset(
     session: AsyncSession,
+    redis: redis_async.Redis,
+    client_ip: str,
     payload: ForgotPasswordRequest,
 ) -> tuple[ForgotPasswordResponseData, tuple[str, str] | None]:
+    await enforce_password_reset_rate_limit(redis, client_ip, payload.email)
     user = await _find_user_by_email(session, payload.email)
     email_delivery: tuple[str, str] | None = None
 
@@ -299,8 +346,11 @@ async def request_password_reset(
 
 async def reset_password(
     session: AsyncSession,
+    redis: redis_async.Redis,
+    client_ip: str,
     payload: ResetPasswordRequest,
 ) -> ResetPasswordResponseData:
+    await enforce_password_reset_rate_limit(redis, client_ip)
     now = datetime.now(UTC)
     token_hash = hash_opaque_token(payload.reset_token)
     stmt = (
@@ -337,6 +387,13 @@ async def reset_password(
             message="Tài khoản của bạn đã bị khóa.",
         )
 
+    if settings.require_email_verification and not user.email_verified:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="AUTH_EMAIL_NOT_VERIFIED",
+            message="Vui lòng xác minh email trước khi đăng nhập.",
+        )
+
     user.password_hash = await hash_password_async(payload.new_password)
     reset_record.used_at = now
 
@@ -354,3 +411,151 @@ async def reset_password(
     await session.commit()
 
     return ResetPasswordResponseData(password_reset=True)
+
+
+async def verify_email(
+    session: AsyncSession,
+    payload: VerifyEmailRequest,
+) -> VerifyEmailResponseData:
+    now = datetime.now(UTC)
+    token_hash = hash_opaque_token(payload.verification_token)
+    stmt = (
+        select(EmailVerificationToken)
+        .where(EmailVerificationToken.token_hash == token_hash)
+        .with_for_update()
+    )
+    record = (await session.execute(stmt)).scalar_one_or_none()
+
+    if record is None or record.used_at is not None or _ensure_utc(record.expires_at) <= now:
+        raise AppException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="AUTH_INVALID_CREDENTIALS",
+            message="Token xác minh email không hợp lệ hoặc đã hết hạn.",
+        )
+
+    user = await session.get(User, record.user_id)
+    if user is None:
+        raise AppException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="AUTH_INVALID_CREDENTIALS",
+            message="Token xác minh email không hợp lệ hoặc đã hết hạn.",
+        )
+
+    if user.status == UserStatus.BANNED:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="ACCOUNT_BANNED",
+            message="Tài khoản của bạn đã bị khóa.",
+        )
+
+    user.email_verified = True
+    record.used_at = now
+    invalidate_others = (
+        update(EmailVerificationToken)
+        .where(
+            EmailVerificationToken.user_id == user.id,
+            EmailVerificationToken.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    await session.execute(invalidate_others)
+    await session.commit()
+
+    return VerifyEmailResponseData(email_verified=True)
+
+
+async def resend_verification_email(
+    session: AsyncSession,
+    redis: redis_async.Redis,
+    client_ip: str,
+    payload: ResendVerificationEmailRequest,
+) -> tuple[ResendVerificationEmailResponseData, tuple[str, str] | None]:
+    await enforce_email_verification_resend_rate_limit(redis, client_ip, payload.email)
+    user = await _find_user_by_email(session, payload.email)
+    email_delivery: tuple[str, str] | None = None
+
+    if user is not None and user.status != UserStatus.BANNED and not user.email_verified:
+        raw_token = generate_opaque_token()
+        expires_at = datetime.now(UTC) + timedelta(
+            minutes=settings.email_verification_token_expire_minutes
+        )
+        session.add(
+            EmailVerificationToken(
+                user_id=user.id,
+                token_hash=hash_opaque_token(raw_token),
+                expires_at=expires_at,
+            )
+        )
+        await session.commit()
+        email_delivery = (user.email, raw_token)
+
+    return ResendVerificationEmailResponseData(message=_RESEND_VERIFICATION_MESSAGE), email_delivery
+
+
+async def login_with_google_oauth(
+    session: AsyncSession,
+    redis: redis_async.Redis,
+    client_ip: str,
+    payload: GoogleOAuthLoginRequest,
+) -> LoginResponseData:
+    await enforce_oauth_login_rate_limit(redis, client_ip)
+
+    if not settings.google_oauth_client_ids:
+        raise AppException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="AUTH_OAUTH_NOT_CONFIGURED",
+            message="Đăng nhập Google OAuth2 chưa được cấu hình trên máy chủ.",
+        )
+
+    google_user = await verify_google_id_token(payload.id_token, settings.google_oauth_client_ids)
+    if not _is_email_domain_allowed(google_user.email):
+        raise AppException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="AUTH_EMAIL_DOMAIN_NOT_ALLOWED",
+            message="Tên miền email này chưa được hỗ trợ đăng nhập.",
+        )
+
+    user = await _find_user_by_email(session, google_user.email)
+    if user is None:
+        user = User(
+            display_name=google_user.display_name,
+            email=google_user.email,
+            password_hash=await hash_password_async(secrets.token_urlsafe(32)),
+            role=UserRole.USER,
+            status=UserStatus.ACTIVE,
+            email_verified=True,
+        )
+        session.add(user)
+        await session.flush()
+    else:
+        if user.status == UserStatus.BANNED:
+            raise AppException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                code="ACCOUNT_BANNED",
+                message="Tài khoản của bạn đã bị khóa.",
+            )
+        if not user.email_verified:
+            user.email_verified = True
+
+    access_token, expires_in = create_access_token(user.id, user.role.value)
+    raw_refresh_token = generate_opaque_token()
+    refresh_expires_at = datetime.now(UTC) + timedelta(days=settings.refresh_token_expire_days)
+
+    session.add(
+        RefreshSession(
+            user_id=user.id,
+            token_hash=hash_opaque_token(raw_refresh_token),
+            expires_at=refresh_expires_at,
+        )
+    )
+    await session.commit()
+    await session.refresh(user)
+
+    return LoginResponseData(
+        access_token=access_token,
+        token_type="Bearer",
+        expires_in=expires_in,
+        refresh_token=raw_refresh_token,
+        refresh_expires_at=refresh_expires_at,
+        user=LoginUserSummary.model_validate(user),
+    )

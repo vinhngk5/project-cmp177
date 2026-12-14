@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401
+from app.core.config import settings
 from app.core.database import Base, get_read_session, get_write_session
 from app.core.redis import get_redis_client
 from app.main import app as fastapi_app
@@ -63,11 +64,17 @@ def fake_redis() -> Generator[redis_async.Redis]:
         asyncio.run(client.aclose())
 
 
+@pytest.fixture(autouse=True)
+def _isolate_env_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "require_email_verification", False)
+
+
 @pytest.fixture
 def api_client(
     test_db: SharedTestDB,
     fake_redis: redis_async.Redis,
 ) -> Generator[TestClient]:
+
     async def _override_read() -> AsyncGenerator[AsyncSession]:
         async with test_db.session_factory() as session:
             yield session

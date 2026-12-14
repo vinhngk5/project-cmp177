@@ -23,7 +23,9 @@ File `backend/.env` đã được `.gitignore` loại trừ khỏi Git. Trước
 - `CORS_ORIGINS`: danh sách domain thật được phép gọi API, ví dụ `["https://cho-sinh-vien.vn"]` (tuyệt đối không dùng `["*"]`).
 - `PUBLIC_APP_BASE_URL`: tên miền HTTPS công khai dùng để tạo link chia sẻ sản phẩm, ví dụ `https://cho-sinh-vien.vn`.
 - `ALLOWED_EMAIL_DOMAINS`: để `[]` nếu cho phép mọi email, hoặc điền danh sách domain trường như `["edu.vn"]` để giới hạn đăng ký.
-- `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`: điền tài khoản Gmail và App Password để kích hoạt chức năng quên mật khẩu.
+- `REQUIRE_EMAIL_VERIFICATION`: đặt `true` trên Production khi đã cấu hình SMTP để bắt buộc người dùng xác minh email trước khi đăng nhập.
+- `GOOGLE_OAUTH_CLIENT_IDS`: điền danh sách OAuth2 Client ID (Web/Android/iOS) từ Google Cloud Console để kích hoạt `POST /api/v1/auth/oauth/google` cho Flutter `google_sign_in`.
+- `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`: điền tài khoản Gmail và App Password để kích hoạt chức năng xác minh email và quên mật khẩu.
 - `POSTGRES_PASSWORD`, `DB_WRITE_URL`, `DB_READ_URL`, `JWT_SECRET_KEY`: giữ các chuỗi bí mật đã sinh ngẫu nhiên an toàn (tối thiểu 32–64 ký tự) và không chia sẻ công khai.
 
 ### Bước 2: Khởi chạy Docker Production
@@ -49,14 +51,19 @@ docker exec -it cmp177-prod-postgres psql -U cmp177_prod -d cmp177_prod \
   -c "UPDATE users SET role = 'ADMIN', email_verified = true WHERE lower(email) = 'admin@your-domain.com';"
 ```
 
-### Bước 5: Cấu hình Reverse Proxy HTTPS (Caddy mẫu)
-Caddy tự động cấp và gia hạn chứng chỉ TLS Let's Encrypt, đồng thời tự hỗ trợ chuyển tiếp WebSocket cho `/api/v1/ws/chat`:
+### Bước 5: Cấu hình Reverse Proxy HTTPS & Dọn file mồ côi định kỳ
+Caddy tự động cấp và gia hạn chứng chỉ TLS Let's Encrypt, đồng thời tự hỗ trợ chuyển tiếp WebSocket cho `/api/v1/ws/chat` (khuyến nghị Flutter gửi `Authorization: Bearer <token>` qua header thay vì query string `?token=`):
 ```caddy
 api.your-domain.com {
     reverse_proxy 127.0.0.1:8000
 }
 ```
-Nếu dùng Nginx, cần bật `proxy_http_version 1.1`, `Upgrade`, `Connection "upgrade"` cho đường dẫn `/api/v1/ws/chat` và truyền `X-Forwarded-For`, `X-Forwarded-Proto`.
+Nếu dùng Nginx, cần bật `proxy_http_version 1.1`, `Upgrade`, `Connection "upgrade"` cho đường dẫn `/api/v1/ws/chat`, truyền `X-Forwarded-For`, `X-Forwarded-Proto`, và không ghi query string vào access log của `/api/v1/ws/chat`.
+
+Cài đặt cron chạy hằng ngày (ví dụ 03:00 sáng) để dọn các ảnh tạm quá 24 giờ chưa gắn vào sản phẩm hoặc ảnh đại diện:
+```cron
+0 3 * * * docker exec cmp177-prod-api python -m scripts.cleanup_orphan_files --max-age-hours 24
+```
 
 ---
 

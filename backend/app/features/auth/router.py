@@ -13,6 +13,7 @@ from app.features.auth.schemas import (
     AuthUserResponse,
     ForgotPasswordRequest,
     ForgotPasswordResponseData,
+    GoogleOAuthLoginRequest,
     LoginRequest,
     LoginResponseData,
     LogoutRequest,
@@ -20,12 +21,16 @@ from app.features.auth.schemas import (
     RefreshResponseData,
     RegisterRequest,
     RegisterResponseData,
+    ResendVerificationEmailRequest,
+    ResendVerificationEmailResponseData,
     ResetPasswordRequest,
     ResetPasswordResponseData,
+    VerifyEmailRequest,
+    VerifyEmailResponseData,
 )
 from app.models.user import User
 from app.shared.dependencies import get_current_active_user, get_current_user
-from app.shared.email import send_password_reset_email
+from app.shared.email import send_email_verification_email, send_password_reset_email
 from app.shared.rate_limit import get_client_ip
 from app.shared.responses import SuccessResponse, build_success_response
 
@@ -41,9 +46,17 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 async def register(
     request: Request,
     payload: RegisterRequest,
+    background_tasks: BackgroundTasks,
     session: Annotated[AsyncSession, Depends(get_write_session)],
+    redis: Annotated[redis_async.Redis, Depends(get_redis_client)],
 ) -> SuccessResponse[RegisterResponseData]:
-    data = await service.register_user(session, payload)
+    client_ip = get_client_ip(request)
+    data, email_delivery = await service.register_user(session, redis, client_ip, payload)
+    if email_delivery is not None:
+        recipient_email, verification_token = email_delivery
+        background_tasks.add_task(
+            send_email_verification_email, recipient_email, verification_token
+        )
     return build_success_response(data=data, request=request)
 
 
@@ -118,8 +131,10 @@ async def forgot_password(
     payload: ForgotPasswordRequest,
     background_tasks: BackgroundTasks,
     session: Annotated[AsyncSession, Depends(get_write_session)],
+    redis: Annotated[redis_async.Redis, Depends(get_redis_client)],
 ) -> SuccessResponse[ForgotPasswordResponseData]:
-    data, email_delivery = await service.request_password_reset(session, payload)
+    client_ip = get_client_ip(request)
+    data, email_delivery = await service.request_password_reset(session, redis, client_ip, payload)
     if email_delivery is not None:
         recipient_email, reset_token = email_delivery
         background_tasks.add_task(send_password_reset_email, recipient_email, reset_token)
@@ -136,6 +151,65 @@ async def reset_password(
     request: Request,
     payload: ResetPasswordRequest,
     session: Annotated[AsyncSession, Depends(get_write_session)],
+    redis: Annotated[redis_async.Redis, Depends(get_redis_client)],
 ) -> SuccessResponse[ResetPasswordResponseData]:
-    data = await service.reset_password(session, payload)
+    client_ip = get_client_ip(request)
+    data = await service.reset_password(session, redis, client_ip, payload)
+    return build_success_response(data=data, request=request)
+
+
+@router.post(
+    "/email/verify",
+    status_code=status.HTTP_200_OK,
+    response_model=SuccessResponse[VerifyEmailResponseData],
+    summary="Xác minh địa chỉ email bằng token dùng một lần",
+)
+async def verify_email(
+    request: Request,
+    payload: VerifyEmailRequest,
+    session: Annotated[AsyncSession, Depends(get_write_session)],
+) -> SuccessResponse[VerifyEmailResponseData]:
+    data = await service.verify_email(session, payload)
+    return build_success_response(data=data, request=request)
+
+
+@router.post(
+    "/email/resend",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=SuccessResponse[ResendVerificationEmailResponseData],
+    summary="Gửi lại mã xác minh email qua SMTP",
+)
+async def resend_verification(
+    request: Request,
+    payload: ResendVerificationEmailRequest,
+    background_tasks: BackgroundTasks,
+    session: Annotated[AsyncSession, Depends(get_write_session)],
+    redis: Annotated[redis_async.Redis, Depends(get_redis_client)],
+) -> SuccessResponse[ResendVerificationEmailResponseData]:
+    client_ip = get_client_ip(request)
+    data, email_delivery = await service.resend_verification_email(
+        session, redis, client_ip, payload
+    )
+    if email_delivery is not None:
+        recipient_email, verification_token = email_delivery
+        background_tasks.add_task(
+            send_email_verification_email, recipient_email, verification_token
+        )
+    return build_success_response(data=data, request=request)
+
+
+@router.post(
+    "/oauth/google",
+    status_code=status.HTTP_200_OK,
+    response_model=SuccessResponse[LoginResponseData],
+    summary="Đăng nhập hoặc đăng ký nhanh bằng Google OAuth2 ID Token",
+)
+async def oauth_google_login(
+    request: Request,
+    payload: GoogleOAuthLoginRequest,
+    session: Annotated[AsyncSession, Depends(get_write_session)],
+    redis: Annotated[redis_async.Redis, Depends(get_redis_client)],
+) -> SuccessResponse[LoginResponseData]:
+    client_ip = get_client_ip(request)
+    data = await service.login_with_google_oauth(session, redis, client_ip, payload)
     return build_success_response(data=data, request=request)

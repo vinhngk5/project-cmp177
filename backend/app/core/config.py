@@ -54,6 +54,17 @@ class Settings(BaseSettings):
     password_reset_token_expire_minutes: int = Field(
         default=30, ge=1, description="Thời hạn token đặt lại mật khẩu (phút)"
     )
+    require_email_verification: bool = Field(
+        default=False,
+        description="Bắt buộc xác minh email trước khi đăng nhập bằng mật khẩu",
+    )
+    email_verification_token_expire_minutes: int = Field(
+        default=30, ge=1, description="Thời hạn token xác minh email (phút)"
+    )
+    google_oauth_client_ids: list[str] = Field(
+        default_factory=list,
+        description="Danh sách Google OAuth2 Client ID hợp lệ cho đăng nhập Google",
+    )
     allowed_email_domains: list[str] = Field(
         default_factory=list,
         description="Danh sách tên miền email được phép đăng ký (để trống để cho phép mọi email)",
@@ -82,6 +93,36 @@ class Settings(BaseSettings):
     login_rate_limit_window_seconds: int = Field(
         default=900, ge=1, description="Cửa sổ thời gian rate limit đăng nhập (giây)"
     )
+    register_rate_limit_max_attempts: int = Field(
+        default=10, ge=1, description="Số lần đăng ký tối đa theo IP trong cửa sổ thời gian"
+    )
+    register_rate_limit_window_seconds: int = Field(
+        default=3600, ge=1, description="Cửa sổ thời gian rate limit đăng ký (giây)"
+    )
+    password_reset_rate_limit_max_attempts: int = Field(
+        default=5,
+        ge=1,
+        description="Số lần yêu cầu đặt lại mật khẩu hoặc gửi lại xác minh tối đa",
+    )
+    password_reset_rate_limit_window_seconds: int = Field(
+        default=900,
+        ge=1,
+        description="Cửa sổ thời gian rate limit đặt lại mật khẩu (giây)",
+    )
+    oauth_login_rate_limit_max_attempts: int = Field(
+        default=20,
+        ge=1,
+        description="Số lần đăng nhập OAuth2 tối đa theo IP trong cửa sổ thời gian",
+    )
+    oauth_login_rate_limit_window_seconds: int = Field(
+        default=900, ge=1, description="Cửa sổ thời gian rate limit OAuth2 (giây)"
+    )
+    file_upload_rate_limit_max_attempts: int = Field(
+        default=30, ge=1, description="Số lần tải ảnh tối đa mỗi người dùng trong cửa sổ thời gian"
+    )
+    file_upload_rate_limit_window_seconds: int = Field(
+        default=3600, ge=1, description="Cửa sổ thời gian rate limit tải ảnh (giây)"
+    )
     report_rate_limit_per_day: int = Field(
         default=10, ge=1, description="Số báo cáo tối đa mỗi user trong ngày"
     )
@@ -107,11 +148,14 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_environment_settings(self) -> Settings:
-        # Chuẩn hóa danh sách tên miền email cho phép về chữ thường và bỏ ký tự @ đầu chuỗi
+        # Chuẩn hóa danh sách tên miền email và Google Client ID
         self.allowed_email_domains = [
             domain.strip().lower().lstrip("@")
             for domain in self.allowed_email_domains
             if domain.strip().lstrip("@")
+        ]
+        self.google_oauth_client_ids = [
+            client_id.strip() for client_id in self.google_oauth_client_ids if client_id.strip()
         ]
 
         if self.app_env != "production":
