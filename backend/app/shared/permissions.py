@@ -13,6 +13,7 @@ def ensure_owner(
     owner_id: uuid.UUID,
     *,
     allow_admin: bool = False,
+    code: str = "FORBIDDEN",
     message: str = "Bạn không có quyền thao tác trên tài nguyên này.",
 ) -> None:
     """Đảm bảo người dùng hiện tại là chủ sở hữu tài nguyên (hoặc quản trị viên nếu được phép)."""
@@ -22,7 +23,7 @@ def ensure_owner(
         return
     raise AppException(
         status_code=status.HTTP_403_FORBIDDEN,
-        code="FORBIDDEN",
+        code=code,
         message=message,
     )
 

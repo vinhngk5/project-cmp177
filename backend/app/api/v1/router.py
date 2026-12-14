@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.features.auth.router import router as auth_router
+from app.features.files.router import router as files_router
 from app.features.health.router import router as health_router
 from app.features.products.router import router as products_router
 from app.features.profile.router import router as profile_router
@@ -11,4 +12,5 @@ api_v1_router = APIRouter(prefix="/api/v1")
 api_v1_router.include_router(health_router)
 api_v1_router.include_router(auth_router)
 api_v1_router.include_router(profile_router)
+api_v1_router.include_router(files_router)
 api_v1_router.include_router(products_router)
