@@ -8,8 +8,10 @@ from collections.abc import AsyncGenerator, Generator
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
+import fakeredis.aioredis
 import jwt
 import pytest
+import redis.asyncio as redis_async
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -24,6 +26,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import settings
 from app.core.database import Base, get_read_session, get_write_session
 from app.core.middleware import RequestIDMiddleware
+from app.core.redis import get_redis_client
 from app.core.security import create_access_token, hash_opaque_token
 from app.main import app
 from app.models.password_reset_token import PasswordResetToken
@@ -83,8 +86,14 @@ def auth_test_env() -> Generator[tuple[TestClient, _AuthTestDB]]:
         async with test_db.session_factory() as session:
             yield session
 
+    fake_redis: redis_async.Redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
+
+    def override_redis_client() -> redis_async.Redis:
+        return fake_redis
+
     app.dependency_overrides[get_write_session] = override_write_session
     app.dependency_overrides[get_read_session] = override_read_session
+    app.dependency_overrides[get_redis_client] = override_redis_client
 
     try:
         with TestClient(app) as client:
@@ -92,6 +101,8 @@ def auth_test_env() -> Generator[tuple[TestClient, _AuthTestDB]]:
     finally:
         app.dependency_overrides.pop(get_write_session, None)
         app.dependency_overrides.pop(get_read_session, None)
+        app.dependency_overrides.pop(get_redis_client, None)
+        asyncio.run(fake_redis.aclose())
         asyncio.run(test_db.teardown())
 
 

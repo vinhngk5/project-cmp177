@@ -14,10 +14,10 @@
 | Thứ tự | Branch | Trạng thái | Mục tiêu | API / Mục liên quan | Ghi chú phụ thuộc |
 |---:|---|:---:|---|---|---|
 | 1 | `feat/backend-setup` | `[x]` | Có Backend chạy được | `SRS 3.2`, `GET /api/v1/health` | Đã xong FastAPI + DB + CORS + gom router `app/api/v1` + `/api/v1/health` + `pytest` |
-| 2 | `feat/database-schema` | `[~]` | Hoàn thành ERD và migration | `SRS 10`, `SRS 15.1` | Đã xong 14 ORM models, Alembic async, `0001_initial_schema.py` & `scripts/seed.py`; chỉ còn chạy trên PostgreSQL local |
+| 2 | `feat/database-schema` | `[x]` | Hoàn thành ERD và migration | `SRS 10`, `SRS 15.1` | Đã xong 14 ORM models, Alembic async, `0001_initial_schema.py`, `scripts/seed.py` và chạy xác minh thành công trên PostgreSQL 17 Docker |
 | 3 | `feat/api-contract` | `[x]` | Chốt API cho toàn nhóm | `API.md`, `SRS 8`, `SRS 14.4–14.6` | Đã chốt `SRS.md`/`API.md`, mở rộng `Settings`, xong Envelope + `X-Request-ID` + Exception Handlers (`app/shared/`) |
 | 4 | `feat/backend-auth` | `[x]` | Hoàn thành xác thực | `API-AUTH-01..07` | Đã xong `core/security.py`, `shared/dependencies.py`, `shared/email.py`, slice `features/auth/` và 19 `pytest` |
-| 5 | `feat/backend-security` | `[~]` | Hoàn thành phân quyền | `SRS 11`, `OQ-13` | Đã xong auth dependencies; còn owner/participant helpers, rate limit Login/Report và ma trận test phân quyền |
+| 5 | `feat/backend-security` | `[x]` | Hoàn thành phân quyền | `SRS 11`, `OQ-13` | Đã xong auth dependencies, `permissions.py`, Redis Rate Limit (`rate_limit.py`), Argon2 async, Docker multi-worker và 24 `pytest` |
 | 6 | `feat/profile-api` | `[ ]` | Hoàn thành User/Profile API | `API-PROFILE-01..03` | `avatar_file_id` phụ thuộc API upload file (có thể cho nullable trước) |
 | 7 | `feat/product-read-api` | `[ ]` | Hoàn thành API đọc sản phẩm | `API-BROWSE-01..04` | Mở khóa cho TV2 làm Home, Search, Filter, Product Detail |
 | 8 | `feat/product-write-api` | `[ ]` | Phối hợp TV3 upload và quản lý tin | `API-FILE-01..03`, `API-PRODUCT-01..07` | TV1 lo Storage Adapter/File API & review quyền; TV3 lo Product Write |
@@ -50,7 +50,7 @@
 - [x] Cài đặt & cấu hình Alembic (async) gắn với `Base.metadata` (`backend/alembic/env.py`)
 - [x] Tạo migration khởi tạo 14 bảng (`alembic/versions/0001_initial_schema.py`) và kiểm tra SQL PostgreSQL
 - [x] Tạo script seed 8 danh mục ban đầu (`SRS 15.1`) và tài khoản `ADMIN` mẫu cho dev/test (`backend/scripts/seed.py`)
-- [ ] Chạy `alembic upgrade head` và `python -m scripts.seed` trên PostgreSQL local
+- [x] Chạy `alembic upgrade head` và `python -m scripts.seed` trên PostgreSQL local
 
 ### 3. `feat/api-contract`
 - [x] Hoàn thiện tài liệu `docs/API.md` v1.0 mô tả đầy đủ endpoint, payload và error catalog
@@ -70,9 +70,9 @@
 
 ### 5. `feat/backend-security`
 - [x] Viết dependencies phân quyền server-side (`get_current_user`, `get_current_active_user`, `get_optional_user`, `require_admin`)
-- [ ] Xây dựng helper kiểm tra owner resource và participant hội thoại
-- [ ] Áp dụng rate limit cho Login (5 lần sai/15 phút theo IP+email) và chuẩn bị rate limit cho Report (`OQ-13`)
-- [ ] Viết `pytest` cho ma trận phân quyền (`401` thiếu/hết hạn token, `403` không đủ quyền/`BANNED`)
+- [x] Xây dựng helper kiểm tra owner resource và participant hội thoại
+- [x] Áp dụng rate limit cho Login (5 lần sai/15 phút theo IP+email) và chuẩn bị rate limit cho Report (`OQ-13`)
+- [x] Viết `pytest` cho ma trận phân quyền (`401` thiếu/hết hạn token, `403` không đủ quyền/`BANNED`)
 
 ### 6. `feat/profile-api`
 - [ ] `GET /api/v1/users/me` (`API-PROFILE-01`)

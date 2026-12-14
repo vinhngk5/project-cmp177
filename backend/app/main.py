@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.database import db_manager
 from app.core.logging import get_log_listener, setup_logging, shutdown_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestIDMiddleware
+from app.core.redis import redis_manager
 from app.shared.exceptions import register_exception_handlers
 
 # Khởi tạo logging tập trung trước khi nhận request
@@ -20,10 +21,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     # Đảm bảo QueueListener đang chạy khi khởi động lại app trong cùng tiến trình
     if get_log_listener() is None:
         setup_logging()
-    # Khởi tạo Database Manager
+    # Khởi tạo Database Manager và Redis Manager
     db_manager.init_db()
+    redis_manager.init_redis()
     yield
-    # Đóng Database Manager và xả sạch hàng đợi log khi shutdown app
+    # Đóng Redis, Database và xả sạch hàng đợi log khi shutdown app
+    await redis_manager.close()
     await db_manager.close()
     shutdown_logging()
 
@@ -40,7 +43,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=[REQUEST_ID_HEADER],
+    expose_headers=[REQUEST_ID_HEADER, "Retry-After"],
 )
 app.add_middleware(RequestIDMiddleware)
 

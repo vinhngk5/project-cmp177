@@ -2,10 +2,12 @@ from __future__ import annotations
 
 from typing import Annotated
 
+import redis.asyncio as redis_async
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_write_session
+from app.core.redis import get_redis_client
 from app.features.auth import service
 from app.features.auth.schemas import (
     AuthUserResponse,
@@ -24,6 +26,7 @@ from app.features.auth.schemas import (
 from app.models.user import User
 from app.shared.dependencies import get_current_active_user, get_current_user
 from app.shared.email import send_password_reset_email
+from app.shared.rate_limit import get_client_ip
 from app.shared.responses import SuccessResponse, build_success_response
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -54,8 +57,10 @@ async def login(
     request: Request,
     payload: LoginRequest,
     session: Annotated[AsyncSession, Depends(get_write_session)],
+    redis: Annotated[redis_async.Redis, Depends(get_redis_client)],
 ) -> SuccessResponse[LoginResponseData]:
-    data = await service.login_user(session, payload)
+    client_ip = get_client_ip(request)
+    data = await service.login_user(session, redis, client_ip, payload)
     return build_success_response(data=data, request=request)
 
 

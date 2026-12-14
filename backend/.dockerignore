@@ -13,12 +13,20 @@ __pycache__/
 .coverage
 htmlcov/
 
+# Dữ liệu runtime cục bộ & kiểm thử
+logs/
+storage/
+tests/
+
 # Git & Docker
 .git/
 .gitignore
 .dockerignore
 Dockerfile
+compose*.yml
+compose*.yaml
 docker-compose*.yml
+docker-compose*.yaml
 
 # Biến môi trường & thông tin nhạy cảm
 .env

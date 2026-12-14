@@ -13,6 +13,10 @@ class Settings(BaseSettings):
         default_factory=lambda: ["http://localhost:3000"],
         description="Danh sách origin được phép gọi API",
     )
+    trust_proxy_headers: bool = Field(
+        default=False,
+        description="Bật đọc X-Forwarded-For khi ứng dụng chạy sau reverse proxy tin cậy",
+    )
 
     # Database
     db_write_url: str
@@ -53,7 +57,11 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from_email: str = ""
 
-    # Rate Limit
+    # Rate Limit & Redis
+    redis_url: str = Field(
+        default="redis://localhost:6379/0",
+        description="Địa chỉ kết nối Redis dùng cho rate limit và trạng thái phân tán",
+    )
     login_rate_limit_max_attempts: int = Field(
         default=5, ge=1, description="Số lần đăng nhập sai tối đa trong cửa sổ thời gian"
     )

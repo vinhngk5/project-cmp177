@@ -34,6 +34,7 @@ class AppException(Exception):
         code: str,
         message: str,
         details: Sequence[ErrorDetail | dict[str, str]] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
@@ -43,6 +44,7 @@ class AppException(Exception):
             item if isinstance(item, ErrorDetail) else ErrorDetail(**item)
             for item in (details or [])
         ]
+        self.headers: dict[str, str] = dict(headers) if headers else {}
 
 
 def _response_headers(request: Request) -> dict[str, str]:
@@ -60,10 +62,13 @@ async def app_exception_handler(request: Request, exc: Exception) -> JSONRespons
         request=request,
         details=exc.details,
     )
+    headers = _response_headers(request)
+    if exc.headers:
+        headers.update(exc.headers)
     return JSONResponse(
         status_code=exc.status_code,
         content=payload.model_dump(mode="json"),
-        headers=_response_headers(request),
+        headers=headers,
     )
 
 

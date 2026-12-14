@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import secrets
 import uuid
@@ -43,6 +44,16 @@ def hash_password(password: str) -> str:
 def verify_password(plain_password: str, password_hash: str) -> bool:
     """Kiểm tra mật khẩu thô khớp với chuỗi băm Argon2 đã lưu."""
     return _password_hasher.verify(plain_password, password_hash)
+
+
+async def hash_password_async(password: str) -> str:
+    """Băm mật khẩu trên worker thread để không chặn event loop khi tải cao."""
+    return await asyncio.to_thread(hash_password, password)
+
+
+async def verify_password_async(plain_password: str, password_hash: str) -> bool:
+    """Kiểm tra mật khẩu trên worker thread để tránh nghẽn event loop."""
+    return await asyncio.to_thread(verify_password, plain_password, password_hash)
 
 
 def create_access_token(user_id: uuid.UUID, role: str) -> tuple[str, int]:

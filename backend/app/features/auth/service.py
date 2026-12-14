@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import redis.asyncio as redis_async
 from fastapi import status
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
@@ -13,8 +14,8 @@ from app.core.security import (
     create_access_token,
     generate_opaque_token,
     hash_opaque_token,
-    hash_password,
-    verify_password,
+    hash_password_async,
+    verify_password_async,
 )
 from app.features.auth.schemas import (
     AuthUserResponse,
@@ -35,6 +36,11 @@ from app.models.password_reset_token import PasswordResetToken
 from app.models.refresh_session import RefreshSession
 from app.models.user import User, UserRole, UserStatus
 from app.shared.exceptions import AppException
+from app.shared.rate_limit import (
+    enforce_login_rate_limit,
+    record_login_failure,
+    reset_login_rate_limit,
+)
 
 _FORGOT_PASSWORD_MESSAGE = "Nếu email hợp lệ, hướng dẫn đặt lại mật khẩu sẽ được gửi."
 
@@ -82,15 +88,16 @@ async def register_user(
     user = User(
         display_name=payload.display_name,
         email=payload.email,
-        password_hash=hash_password(payload.password),
+        password_hash=await hash_password_async(payload.password),
         role=UserRole.USER,
         status=UserStatus.ACTIVE,
         email_verified=False,
     )
     session.add(user)
     try:
-        await session.flush()
+        await session.commit()
     except IntegrityError as exc:
+        await session.rollback()
         raise AppException(
             status_code=status.HTTP_409_CONFLICT,
             code="AUTH_EMAIL_EXISTS",
@@ -106,10 +113,15 @@ async def register_user(
 
 async def login_user(
     session: AsyncSession,
+    redis: redis_async.Redis,
+    client_ip: str,
     payload: LoginRequest,
 ) -> LoginResponseData:
+    await enforce_login_rate_limit(redis, client_ip, payload.email)
+
     user = await _find_user_by_email(session, payload.email)
-    if user is None or not verify_password(payload.password, user.password_hash):
+    if user is None or not await verify_password_async(payload.password, user.password_hash):
+        await record_login_failure(redis, client_ip, payload.email)
         raise AppException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             code="AUTH_INVALID_CREDENTIALS",
@@ -133,7 +145,8 @@ async def login_user(
         expires_at=refresh_expires_at,
     )
     session.add(refresh_session)
-    await session.flush()
+    await session.commit()
+    await reset_login_rate_limit(redis, client_ip, payload.email)
 
     return LoginResponseData(
         access_token=access_token,
@@ -151,7 +164,7 @@ async def refresh_access_token(
 ) -> RefreshResponseData:
     now = datetime.now(UTC)
     token_hash = hash_opaque_token(payload.refresh_token)
-    stmt = select(RefreshSession).where(RefreshSession.token_hash == token_hash)
+    stmt = select(RefreshSession).where(RefreshSession.token_hash == token_hash).with_for_update()
     result = await session.execute(stmt)
     current_session = result.scalar_one_or_none()
 
@@ -212,7 +225,7 @@ async def refresh_access_token(
 
     current_session.revoked_at = now
     current_session.replaced_by_id = new_refresh_session.id
-    await session.flush()
+    await session.commit()
 
     access_token, expires_in = create_access_token(user.id, user.role.value)
     return RefreshResponseData(
@@ -238,7 +251,7 @@ async def logout_user(
 
     if current_session is not None and current_session.revoked_at is None:
         current_session.revoked_at = datetime.now(UTC)
-        await session.flush()
+        await session.commit()
 
 
 def get_current_user_profile(current_user: User) -> AuthUserResponse:
@@ -263,7 +276,7 @@ async def request_password_reset(
             expires_at=expires_at,
         )
         session.add(reset_record)
-        await session.flush()
+        await session.commit()
         email_delivery = (user.email, raw_reset_token)
 
     return ForgotPasswordResponseData(message=_FORGOT_PASSWORD_MESSAGE), email_delivery
@@ -275,7 +288,11 @@ async def reset_password(
 ) -> ResetPasswordResponseData:
     now = datetime.now(UTC)
     token_hash = hash_opaque_token(payload.reset_token)
-    stmt = select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
+    stmt = (
+        select(PasswordResetToken)
+        .where(PasswordResetToken.token_hash == token_hash)
+        .with_for_update()
+    )
     result = await session.execute(stmt)
     reset_record = result.scalar_one_or_none()
 
@@ -305,7 +322,7 @@ async def reset_password(
             message="Tài khoản của bạn đã bị khóa.",
         )
 
-    user.password_hash = hash_password(payload.new_password)
+    user.password_hash = await hash_password_async(payload.new_password)
     reset_record.used_at = now
 
     # Vô hiệu hóa các token đặt lại mật khẩu chưa dùng khác và thu hồi toàn bộ phiên đăng nhập
@@ -319,6 +336,6 @@ async def reset_password(
     )
     await session.execute(invalidate_other_tokens)
     await _revoke_all_user_refresh_sessions(session, user.id, now)
-    await session.flush()
+    await session.commit()
 
     return ResetPasswordResponseData(password_reset=True)
