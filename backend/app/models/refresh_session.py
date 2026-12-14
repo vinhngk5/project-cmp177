@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 
 class RefreshSession(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
-    """Phiên refresh token dạng opaque lưu hash trong DB để hỗ trợ xoay vòng và thu hồi (OQ-04)."""
+    """Phiên refresh token dạng opaque lưu hash trong DB để hỗ trợ xoay vòng và thu hồi."""
 
     __tablename__ = "refresh_sessions"
     __table_args__ = (

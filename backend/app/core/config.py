@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     )
     db_echo: bool = False
 
-    # JWT & Auth (OQ-04)
+    # JWT & Auth
     jwt_secret_key: str = Field(
         min_length=32, description="Khóa bí mật ký JWT (tối thiểu 32 ký tự)"
     )
@@ -41,19 +41,19 @@ class Settings(BaseSettings):
         default=30, ge=1, description="Thời hạn token đặt lại mật khẩu (phút)"
     )
 
-    # Local Storage (OQ-05)
+    # Local Storage
     storage_local_dir: Path = Field(
         default=Path("./storage"), description="Thư mục lưu file cục bộ"
     )
 
-    # Gmail SMTP (OQ-14)
+    # Gmail SMTP
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = Field(default=587, ge=1, le=65535)
     smtp_username: str = ""
     smtp_password: str = ""
     smtp_from_email: str = ""
 
-    # Rate Limit (OQ-13)
+    # Rate Limit
     login_rate_limit_max_attempts: int = Field(
         default=5, ge=1, description="Số lần đăng nhập sai tối đa trong cửa sổ thời gian"
     )
@@ -62,6 +62,19 @@ class Settings(BaseSettings):
     )
     report_rate_limit_per_day: int = Field(
         default=10, ge=1, description="Số báo cáo tối đa mỗi user trong ngày"
+    )
+
+    # Logging
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    log_dir: Path = Field(
+        default=Path("./logs"),
+        description="Thư mục lưu file log xoay vòng theo ngày",
+    )
+    log_retention_days: int = Field(
+        default=30, ge=1, description="Số ngày lưu giữ file log xoay vòng"
+    )
+    log_to_file: bool = Field(
+        default=True, description="Bật ghi log ra file xoay vòng song song với stdout"
     )
 
     model_config = SettingsConfigDict(

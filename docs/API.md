@@ -62,7 +62,7 @@
 | ---------- | ---------------------------------------------------------------- |
 | `200`      | Đọc/cập nhật/action thành công có response                       |
 | `201`      | Tạo resource thành công                                          |
-| 202        | Request đã nhận; xử lý async (ví dụ gửi email)                   |
+| `202`      | Request đã nhận; xử lý async (ví dụ gửi email)                   |
 | `204`      | Thành công, không response body                                  |
 | `400`      | Request/business format tổng quát không hợp lệ                   |
 | `401`      | Thiếu/sai/hết hạn token; refresh không hợp lệ                    |

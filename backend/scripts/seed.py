@@ -1,12 +1,3 @@
-"""Script seed dữ liệu khởi tạo (idempotent) cho MVP:
-- 8 danh mục cố định theo SRS mục 15.1 (OQ-11).
-- Tài khoản ADMIN mẫu cho môi trường dev/staging (bị chặn ở production).
-
-Cách chạy:
-    cd backend
-    uv run python -m scripts.seed
-"""
-
 from __future__ import annotations
 
 import asyncio

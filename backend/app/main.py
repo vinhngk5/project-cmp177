@@ -7,17 +7,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import api_v1_router
 from app.core.config import settings
 from app.core.database import db_manager
+from app.core.logging import get_log_listener, setup_logging, shutdown_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestIDMiddleware
 from app.shared.exceptions import register_exception_handlers
+
+# Khởi tạo logging tập trung trước khi nhận request
+setup_logging()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    # Đảm bảo QueueListener đang chạy khi khởi động lại app trong cùng tiến trình
+    if get_log_listener() is None:
+        setup_logging()
     # Khởi tạo Database Manager
     db_manager.init_db()
     yield
-    # Đóng Database Manager khi shutdown app
+    # Đóng Database Manager và xả sạch hàng đợi log khi shutdown app
     await db_manager.close()
+    shutdown_logging()
 
 
 app = FastAPI(

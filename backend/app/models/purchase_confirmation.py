@@ -24,7 +24,7 @@ class PurchaseConfirmationStatus(StrEnum):
 
 
 class PurchaseConfirmation(Base, UUIDPrimaryKeyMixin, CreatedAtMixin):
-    """Thực thể xác nhận giao dịch hai bên (ASM-07)."""
+    """Thực thể xác nhận giao dịch hai bên giữa người mua và người bán."""
 
     __tablename__ = "purchase_confirmations"
     __table_args__ = (

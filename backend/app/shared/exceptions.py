@@ -109,8 +109,14 @@ async def http_exception_handler(request: Request, exc: Exception) -> JSONRespon
 
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    request_id = get_request_id(request)
-    logger.exception("Unhandled exception (request_id=%s)", request_id, exc_info=exc)
+    request_id = get_request_id(request) or "-"
+    logger.exception(
+        "Unhandled exception: %s %s (request_id=%s)",
+        request.method,
+        request.url.path,
+        request_id,
+        exc_info=exc,
+    )
     payload = build_error_response(
         code="INTERNAL_SERVER_ERROR",
         message="Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.",
