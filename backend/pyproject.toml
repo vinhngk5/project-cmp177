@@ -1,0 +1,54 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.165.0",
+    "google-auth>=2.63.5",
+    "pillow>=13.0.0",
+    "pwdlib[argon2]>=0.4.2",
+    "pydantic>=2.14.4",
+    "pyjwt>=2.15.1",
+    "redis>=8.2.0",
+    "requests>=2.34.2",
+    "sqlalchemy[asyncio]>=2.1.9",
+]
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.22.1",
+    "fakeredis>=2.41.0",
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]  # Let the formatter handle line length
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+files = ["app", "scripts"]
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra -q --cov=app --cov-report=term-missing"
+python_files = ["test_*.py"]

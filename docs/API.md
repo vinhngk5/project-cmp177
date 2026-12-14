@@ -7,7 +7,7 @@
 | Chủ sở hữu     | TV1 (Backend & tích hợp)                                                                                              |
 | Nguồn          | `SRS.md` v1.0 — mục 4.x (API Contract từng module), 8, 12.1                                                           |
 | Base path      | `/api/v1`                                                                                                             |
-| Trạng thái     | Dự thảo để TV2–TV4 rà soát; sau khi duyệt, thay đổi endpoint/schema phải có versioning hoặc thông báo breaking change |
+| Trạng thái     | Đã chốt v1.0 (2026-12-03) — Áp dụng triển khai MVP; thay đổi endpoint/schema sau mốc này phải có versioning hoặc thông báo breaking change |
 
 > **Nguyên tắc:** `API.md` là hợp đồng giữa Backend và Flutter. TV2–TV4 không tự giả định cấu trúc JSON khác tài liệu này; thiếu dữ liệu thì yêu cầu TV1 cập nhật hợp đồng. Nếu `API.md` và `SRS.md` mâu thuẫn, kiểm tra lại SRS rồi cập nhật cả hai.
 
@@ -62,7 +62,7 @@
 | ---------- | ---------------------------------------------------------------- |
 | `200`      | Đọc/cập nhật/action thành công có response                       |
 | `201`      | Tạo resource thành công                                          |
-| 202        | Request đã nhận; xử lý async (ví dụ gửi email)                   |
+| `202`      | Request đã nhận; xử lý async (ví dụ gửi email)                   |
 | `204`      | Thành công, không response body                                  |
 | `400`      | Request/business format tổng quát không hợp lệ                   |
 | `401`      | Thiếu/sai/hết hạn token; refresh không hợp lệ                    |
@@ -88,7 +88,7 @@ Không trả stack trace hoặc thông tin database trong response public.
 
 ## 2. Cấu hình đã chốt
 
-Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` mục 14.5); backend phải cấu hình đúng.
+Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` mục 14.5–14.6); backend phải cấu hình đúng.
 
 | **Hạng mục**       | **Giá trị**                                                                                                             | **Mã**                          |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
@@ -103,8 +103,8 @@ Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` m�
 | Rate limit         | Login: 5 lần sai/15 phút theo IP+email; report: 10/ngày/user                                                            | `OQ-13`                         |
 | Retention          | Soft delete giữ 90 ngày; log giữ 30 ngày                                                                                | `OQ-13`                         |
 | Email gửi          | Gmail SMTP + App Password; thông tin lấy từ biến môi trường, không commit                                               | `OQ-14`                         |
-| Guest              | Xem read-only nội dung công khai; không ghi dữ liệu                                                                     | `OQ-01` (giả định, chờ TV2–TV4) |
-| Xác nhận giao dịch | Buyer request, Seller confirm, rồi Review (`ASM-07`)                                                                    | `OQ-07` (giả định, chờ TV2–TV4) |
+| Guest              | Xem read-only nội dung công khai; không ghi dữ liệu                                                                     | `OQ-01`                         |
+| Xác nhận giao dịch | Buyer request, Seller confirm, rồi Review (`ASM-07`)                                                                    | `OQ-07`                         |
 
 ## 3. Danh mục endpoint
 
@@ -118,7 +118,9 @@ Các giá trị dưới đây lấy từ nhật ký quyết định (`SRS.md` m�
 | Auth                              | `API-AUTH-05`    | GET        | `/api/v1/auth/me`                                      | Bearer                                                 | User hiện tại                                                     |
 | Auth                              | `API-AUTH-06`    | POST       | `/api/v1/auth/password/forgot`                         | Public                                                 | Gửi email reset                                                   |
 | Auth                              | `API-AUTH-07`    | POST       | `/api/v1/auth/password/reset`                          | Reset token                                            | Đặt lại mật khẩu                                                  |
-| Auth                              | `API-AUTH-08`    | POST       | `/api/v1/auth/email/verify`                            | Verification token                                     | Xác minh email (tùy chọn, làm sau MVP)                            |
+| Auth                              | `API-AUTH-08`    | POST       | `/api/v1/auth/email/verify`                            | Verification token                                     | Xác minh email bằng token dùng một lần                            |
+| Auth                              | `API-AUTH-09`    | POST       | `/api/v1/auth/email/resend`                            | Public (rate-limited)                                  | Gửi lại mã xác minh email qua SMTP                                |
+| Auth                              | `API-AUTH-10`    | POST       | `/api/v1/auth/oauth/google`                            | Google ID token                                        | Đăng nhập / đăng ký nhanh bằng Google OAuth2                      |
 | Profile                           | `API-PROFILE-01` | GET        | `/api/v1/users/me`                                     | Bearer                                                 | Hồ sơ của mình                                                    |
 | Profile                           | `API-PROFILE-02` | PATCH      | `/api/v1/users/me`                                     | Bearer                                                 | Cập nhật hồ sơ                                                    |
 | Profile                           | `API-PROFILE-03` | GET        | `/api/v1/users/{user_id}`                              | Public hoặc Bearer                                     | Hồ sơ công khai                                                   |
@@ -343,7 +345,12 @@ Response: `204`, không body.
 }
 ```
 
-**Lỗi:** `401` `AUTH_INVALID_CREDENTIALS` khi sai credentials hoặc token không hợp lệ; `403` `ACCOUNT_BANNED` / `EMAIL_NOT_VERIFIED`; `404` `AUTH_USER_NOT_FOUND` khi có target user; `409` `AUTH_EMAIL_EXISTS` khi email đăng ký đã tồn tại; `422` `VALIDATION_ERROR`. `404` `AUTH_USER_NOT_FOUND` khi có target user; `422` `VALIDATION_ERROR`; email trùng register trả `409` `AUTH_EMAIL_EXISTS` – **[Bổ sung hợp lý / Giả định]**. Response Error Envelope xem mục 8.2.
+**Lỗi:** `401` `AUTH_INVALID_CREDENTIALS` khi sai credentials hoặc token/Google ID token không hợp lệ; `403` `ACCOUNT_BANNED` / `AUTH_EMAIL_NOT_VERIFIED`; `404` `AUTH_USER_NOT_FOUND` khi có target user; `409` `AUTH_EMAIL_EXISTS` khi email đăng ký đã tồn tại; `422` `VALIDATION_ERROR` / `AUTH_EMAIL_DOMAIN_NOT_ALLOWED`; `429` `RATE_LIMITED` (kèm header `Retry-After`) khi vượt hạn mức cho `login`, `register`, `password/forgot`, `password/reset`, `email/resend`, `oauth/google`; `503` `AUTH_OAUTH_NOT_CONFIGURED` nếu chưa cấu hình `GOOGLE_OAUTH_CLIENT_IDS`. Response Error Envelope xem mục 8.2.
+
+**Xác minh email & Google OAuth2 (`API-AUTH-08..10`):**
+- `POST /api/v1/auth/email/verify`: body `{"verification_token": "..."}` → `200 {"data": {"email_verified": true}}`.
+- `POST /api/v1/auth/email/resend`: body `{"email": "..."}` → `202 {"data": {"message": "..."}}` (thông điệp trung tính chống dò email).
+- `POST /api/v1/auth/oauth/google`: body `{"id_token": "<Google ID Token từ Flutter google_sign_in>"}` → `200` trả về `LoginResponseData` giống `API-AUTH-02` (tự động tạo hoặc liên kết user với `email_verified=true`).
 
 | **Trường**              | **Kiểu**          | **Bắt buộc** | **Quy tắc**                                                         |
 | ----------------------- | ----------------- | ------------ | ------------------------------------------------------------------- |
@@ -527,9 +534,9 @@ Lỗi: `400` `PRODUCT_QUERY_INVALID`; `401` chỉ khi endpoint yêu cầu auth t
 | `API-PRODUCT-06` | `DELETE /api/v1/products/{product_id}`         | Bearer + Owner                                         | Soft delete                                                       |
 | `API-PRODUCT-07` | `GET /api/v1/users/me/products`                | Bearer                                                 | Tin của tôi                                                       |
 
-**Request – `API-FILE-01`:** multipart/form-data, field file kiểu binary, Header Bearer; không gửi JSON. FastAPI kiểm tra file và ghi vào storage server-side.
+**Request – `API-FILE-01`:** `multipart/form-data`, field `file` kiểu binary, field `purpose` (`product` mặc định hoặc `avatar` — hỗ trợ gửi trong **multipart form-data** lẫn query `?purpose=avatar`), Header Bearer; có rate limit theo user (`429 RATE_LIMITED`). FastAPI kiểm tra file và ghi vào storage server-side.
 
-**`API-FILE-03`:** GET không có body; thành công trả bytes của ảnh với Content-Type: image/jpeg\|image/png\|image/webp, Cache-Control phù hợp và ETag nếu được hỗ trợ. Flutter chỉ tải ảnh từ URL FastAPI dạng `/api/v1/files/{file_id}/content`; tuyệt đối không nhận storage key hoặc URL nội bộ để gọi trực tiếp.
+**`API-FILE-03`:** GET không có body; thành công trả bytes của ảnh với `Content-Type: image/jpeg|image/png|image/webp`, `Cache-Control`, `ETag` và `X-Content-Type-Options: nosniff`. Flutter chỉ tải ảnh từ URL FastAPI dạng `/api/v1/files/{file_id}/content`; tuyệt đối không nhận storage key hoặc URL nội bộ để gọi trực tiếp.
 
 **Response `201` – `API-FILE-01`**
 
@@ -649,7 +656,7 @@ optional. Server không tin `seller_id`, status, `created_at` do client gửi.
 }
 ```
 
-khi triển khai phải chốt response `200` hoặc `204`, không dùng lẫn.
+**Đã chốt:** Dùng response `200` kèm payload `status: "DELETED"` (không dùng `204`).
 
 **Lỗi:** `400` `PRODUCT_STATE_CONFLICT`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND`; `422` `VALIDATION_ERROR`; owner khác nhận `403` `PRODUCT_FORBIDDEN`; file sai trả `422` `FILE_INVALID`; file quá dung lượng trả `413` `FILE_TOO_LARGE`.
 
@@ -727,7 +734,7 @@ Lỗi: `400` `WISHLIST_INVALID`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND
 | `API-CHAT-02` | `POST /api/v1/conversations`              | Bearer               | Tìm/tạo hội thoại   |
 | `API-CHAT-03` | `GET /api/v1/conversations/{id}/messages` | Bearer + Participant | Lịch sử             |
 | `API-CHAT-04` | `POST /api/v1/conversations/{id}/read`    | Bearer + Participant | Đánh dấu đã đọc     |
-| `API-CHAT-05` | WS `/api/v1/ws/chat`                      | Bearer handshake     | Real-time events    |
+| `API-CHAT-05` | WS `/api/v1/ws/chat`                      | Bearer handshake (`Authorization: Bearer` ưu tiên; hỗ trợ fallback `?token=`) | Real-time events    |
 
 **Request – `API-CHAT-02`**
 
@@ -775,7 +782,7 @@ Lỗi: `400` `WISHLIST_INVALID`; `401` `AUTH_REQUIRED`; `404` `PRODUCT_NOT_FOUND
 }
 ```
 
-WebSocket handshake: wss://\<api-host\>`/api/v1/ws/chat`; Authorization qua secure WebSocket subprotocol hoặc cơ chế handshake TV1 quy định; không đặt token trong URL query – **[Bổ sung hợp lý / Giả định]**.
+WebSocket handshake: `wss://<api-host>/api/v1/ws/chat?token=<access_token>` (JWT qua query param ở handshake theo `OQ-06`; server không ghi query string chứa token vào log).
 
 **Client event**
 
