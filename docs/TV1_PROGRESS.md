@@ -16,8 +16,8 @@
 | 1 | `feat/backend-setup` | `[x]` | Có Backend chạy được | `SRS 3.2`, `GET /api/v1/health` | Đã xong FastAPI + DB + CORS + gom router `app/api/v1` + `/api/v1/health` + `pytest` |
 | 2 | `feat/database-schema` | `[~]` | Hoàn thành ERD và migration | `SRS 10`, `SRS 15.1` | Đã xong 14 ORM models, Alembic async, `0001_initial_schema.py` & `scripts/seed.py`; chỉ còn chạy trên PostgreSQL local |
 | 3 | `feat/api-contract` | `[x]` | Chốt API cho toàn nhóm | `API.md`, `SRS 8`, `SRS 14.4–14.6` | Đã chốt `SRS.md`/`API.md`, mở rộng `Settings`, xong Envelope + `X-Request-ID` + Exception Handlers (`app/shared/`) |
-| 4 | `feat/backend-auth` | `[ ]` | Hoàn thành xác thực | `API-AUTH-01..07` | Mở khóa cho TV2 làm Screen 1 (Login/Register) |
-| 5 | `feat/backend-security` | `[ ]` | Hoàn thành phân quyền | `SRS 11`, `OQ-13` | Guards phân quyền server-side, `BANNED` check, rate limit, Privacy rules |
+| 4 | `feat/backend-auth` | `[x]` | Hoàn thành xác thực | `API-AUTH-01..07` | Đã xong `core/security.py`, `shared/dependencies.py`, `shared/email.py`, slice `features/auth/` và 19 `pytest` |
+| 5 | `feat/backend-security` | `[~]` | Hoàn thành phân quyền | `SRS 11`, `OQ-13` | Đã xong auth dependencies; còn owner/participant helpers, rate limit Login/Report và ma trận test phân quyền |
 | 6 | `feat/profile-api` | `[ ]` | Hoàn thành User/Profile API | `API-PROFILE-01..03` | `avatar_file_id` phụ thuộc API upload file (có thể cho nullable trước) |
 | 7 | `feat/product-read-api` | `[ ]` | Hoàn thành API đọc sản phẩm | `API-BROWSE-01..04` | Mở khóa cho TV2 làm Home, Search, Filter, Product Detail |
 | 8 | `feat/product-write-api` | `[ ]` | Phối hợp TV3 upload và quản lý tin | `API-FILE-01..03`, `API-PRODUCT-01..07` | TV1 lo Storage Adapter/File API & review quyền; TV3 lo Product Write |
@@ -59,17 +59,17 @@
 - [x] Cài đặt Response Envelope chuẩn (`data`/`error`/`meta`), middleware `X-Request-ID`, Global Exception Handlers (`app/shared/`) và `pytest` kiểm thử
 
 ### 4. `feat/backend-auth`
-- [ ] Cài đặt password hashing (Argon2/bcrypt) và JWT Access Token (TTL 15 phút) + Opaque Refresh Token (TTL 30 ngày, lưu hash)
-- [ ] `POST /api/v1/auth/register` (`API-AUTH-01`, validate `display_name`, email lowercase, password)
-- [ ] `POST /api/v1/auth/login` (`API-AUTH-02`, chặn `BANNED` -> `403 ACCOUNT_BANNED`, lưu refresh session)
-- [ ] `POST /api/v1/auth/refresh` (`API-AUTH-03`, xoay vòng refresh token)
-- [ ] `POST /api/v1/auth/logout` (`API-AUTH-04`, thu hồi session hiện tại -> `204`)
-- [ ] `GET /api/v1/auth/me` (`API-AUTH-05`)
-- [ ] `POST /api/v1/auth/password/forgot` & `POST /api/v1/auth/password/reset` (`API-AUTH-06..07` qua Gmail SMTP, reset thu hồi toàn bộ session)
-- [ ] Viết `pytest` cho toàn bộ Auth flow
+- [x] Cài đặt password hashing (Argon2/bcrypt) và JWT Access Token (TTL 15 phút) + Opaque Refresh Token (TTL 30 ngày, lưu hash)
+- [x] `POST /api/v1/auth/register` (`API-AUTH-01`, validate `display_name`, email lowercase, password)
+- [x] `POST /api/v1/auth/login` (`API-AUTH-02`, chặn `BANNED` -> `403 ACCOUNT_BANNED`, lưu refresh session)
+- [x] `POST /api/v1/auth/refresh` (`API-AUTH-03`, xoay vòng refresh token)
+- [x] `POST /api/v1/auth/logout` (`API-AUTH-04`, thu hồi session hiện tại -> `204`)
+- [x] `GET /api/v1/auth/me` (`API-AUTH-05`)
+- [x] `POST /api/v1/auth/password/forgot` & `POST /api/v1/auth/password/reset` (`API-AUTH-06..07` qua Gmail SMTP, reset thu hồi toàn bộ session)
+- [x] Viết `pytest` cho toàn bộ Auth flow
 
 ### 5. `feat/backend-security`
-- [ ] Viết dependencies phân quyền server-side (`get_current_user`, `get_current_active_user`, `get_optional_user`, `require_admin`)
+- [x] Viết dependencies phân quyền server-side (`get_current_user`, `get_current_active_user`, `get_optional_user`, `require_admin`)
 - [ ] Xây dựng helper kiểm tra owner resource và participant hội thoại
 - [ ] Áp dụng rate limit cho Login (5 lần sai/15 phút theo IP+email) và chuẩn bị rate limit cho Report (`OQ-13`)
 - [ ] Viết `pytest` cho ma trận phân quyền (`401` thiếu/hết hạn token, `403` không đủ quyền/`BANNED`)
@@ -143,3 +143,8 @@
 - [ ] Chuẩn bị môi trường backend chạy ổn định cho bản test release
 - [ ] Phối hợp TV2 chạy `flutter build apk --release` và smoke test các luồng chính trên thiết bị thật
 - [ ] Đóng gói & đăng bản phát hành lên GitHub Releases
+
+---
+
+## 3. Ghi chú cần siết trước khi triển khai Production
+- [ ] **Xác minh email khi đăng ký:** Bổ sung cơ chế xác thực email thật (OTP hoặc link kích hoạt qua SMTP, hoặc giới hạn domain trường nếu cần) để chặn tạo tài khoản ảo/spam khi mở rộng ngoài phạm vi MVP.
