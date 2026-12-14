@@ -17,6 +17,10 @@ class Settings(BaseSettings):
         default=False,
         description="Bật đọc X-Forwarded-For khi ứng dụng chạy sau reverse proxy tin cậy",
     )
+    public_app_base_url: str = Field(
+        default="http://localhost:3000",
+        description="URL công khai của ứng dụng dùng để sinh liên kết chia sẻ sản phẩm",
+    )
 
     # Database
     db_write_url: str
