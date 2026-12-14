@@ -73,10 +73,25 @@ async def _revoke_all_user_refresh_sessions(
     await session.execute(stmt)
 
 
+def _is_email_domain_allowed(email: str) -> bool:
+    allowed_domains = settings.allowed_email_domains
+    if not allowed_domains:
+        return True
+    _, _, domain = email.lower().partition("@")
+    return any(domain == allowed or domain.endswith(f".{allowed}") for allowed in allowed_domains)
+
+
 async def register_user(
     session: AsyncSession,
     payload: RegisterRequest,
 ) -> RegisterResponseData:
+    if not _is_email_domain_allowed(payload.email):
+        raise AppException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="AUTH_EMAIL_DOMAIN_NOT_ALLOWED",
+            message="Tên miền email này chưa được hỗ trợ đăng ký.",
+        )
+
     existing_user = await _find_user_by_email(session, payload.email)
     if existing_user is not None:
         raise AppException(

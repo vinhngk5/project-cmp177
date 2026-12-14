@@ -1,9 +1,15 @@
+from __future__ import annotations
+
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlparse
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_INSECURE_SECRET_MARKERS = ("change-me", "dev-demo", "example", "placeholder")
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0"}
 
 
 class Settings(BaseSettings):
@@ -47,6 +53,10 @@ class Settings(BaseSettings):
     )
     password_reset_token_expire_minutes: int = Field(
         default=30, ge=1, description="Thời hạn token đặt lại mật khẩu (phút)"
+    )
+    allowed_email_domains: list[str] = Field(
+        default_factory=list,
+        description="Danh sách tên miền email được phép đăng ký (để trống để cho phép mọi email)",
     )
 
     # Local Storage
@@ -94,6 +104,41 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def validate_environment_settings(self) -> Settings:
+        # Chuẩn hóa danh sách tên miền email cho phép về chữ thường và bỏ ký tự @ đầu chuỗi
+        self.allowed_email_domains = [
+            domain.strip().lower().lstrip("@")
+            for domain in self.allowed_email_domains
+            if domain.strip().lstrip("@")
+        ]
+
+        if self.app_env != "production":
+            return self
+
+        if any(origin.strip() == "*" for origin in self.cors_origins):
+            msg = "Không được phép dùng CORS_ORIGINS='*' khi chạy môi trường production."
+            raise ValueError(msg)
+
+        if self.db_echo:
+            msg = "Phải tắt DB_ECHO=false khi chạy môi trường production."
+            raise ValueError(msg)
+
+        secret_lower = self.jwt_secret_key.lower()
+        if any(marker in secret_lower for marker in _INSECURE_SECRET_MARKERS):
+            msg = "JWT_SECRET_KEY không được dùng chuỗi mẫu khi chạy môi trường production."
+            raise ValueError(msg)
+
+        parsed_public_url = urlparse(self.public_app_base_url)
+        if (
+            parsed_public_url.scheme != "https"
+            or (parsed_public_url.hostname or "").lower() in _LOCAL_HOSTS
+        ):
+            msg = "PUBLIC_APP_BASE_URL phải sử dụng HTTPS với tên miền công khai ở môi trường production."
+            raise ValueError(msg)
+
+        return self
 
 
 @lru_cache
