@@ -35,14 +35,14 @@ services:
   migrate:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: cmp177-migrate
     restart: "no"
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      APP_ENV: ${APP_ENV:-development}
+      APP_ENV: development
       DB_WRITE_URL: postgresql+asyncpg://${POSTGRES_USER:-cmp177}:${POSTGRES_PASSWORD:-cmp177_dev_password}@postgres:5432/${POSTGRES_DB:-cmp177}
       DB_READ_URL: postgresql+asyncpg://${POSTGRES_USER:-cmp177}:${POSTGRES_PASSWORD:-cmp177_dev_password}@postgres:5432/${POSTGRES_DB:-cmp177}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-demo-jwt-secret-key-at-least-32-chars}
@@ -52,7 +52,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: cmp177-api
     restart: unless-stopped
     depends_on:
@@ -63,21 +63,25 @@ services:
       migrate:
         condition: service_completed_successfully
     environment:
-      APP_ENV: ${APP_ENV:-development}
+      APP_ENV: development
       CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      PUBLIC_APP_BASE_URL: ${PUBLIC_APP_BASE_URL:-http://localhost:3000}
       DB_WRITE_URL: postgresql+asyncpg://${POSTGRES_USER:-cmp177}:${POSTGRES_PASSWORD:-cmp177_dev_password}@postgres:5432/${POSTGRES_DB:-cmp177}
       DB_READ_URL: postgresql+asyncpg://${POSTGRES_USER:-cmp177}:${POSTGRES_PASSWORD:-cmp177_dev_password}@postgres:5432/${POSTGRES_DB:-cmp177}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
       DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-5}
       REDIS_URL: redis://redis:6379/0
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-demo-jwt-secret-key-at-least-32-chars}
-      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       LOG_TO_FILE: "false"
       STORAGE_LOCAL_DIR: /code/storage
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
+      - ./app:/code/app
+      - ./alembic:/code/alembic
+      - ./scripts:/code/scripts
+      - ./tests:/code/tests
       - storage_data:/code/storage
 
 volumes:

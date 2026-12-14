@@ -27,8 +27,8 @@
 | 12 | `feat/share-api` | `[x]` | Phối hợp TV3 | `API-SHARE-01` | Đã xong `features/share/` (`canonical_url` từ `PUBLIC_APP_BASE_URL`, không PII) & `pytest` |
 | 13 | `feat/report-api` | `[x]` | Phối hợp TV4 | `API-REPORT-01..03` | Đã xong `features/reports/` (snapshot công khai, chống trùng `PENDING`, rate limit 10/24h) & `pytest` |
 | 14 | `feat/admin-api` | `[x]` | Hoàn thiện Backend Admin | `API-ADMIN-01..05` | Đã xong `features/admin/` (`require_admin`, `AdminAuditLog`, concurrency `409`, restore) & `pytest` |
-| 15 | `feat/backend-integration` | `[ ]` | Kiểm thử tổng thể | `SRS 15.7`, `Privacy` | QA E2E, Privacy audit, hoàn thiện bộ `pytest` |
-| 16 | `feat/android-release` | `[ ]` | Chuẩn bị phát hành | `TASKS.md [Build]` | Build `flutter build apk --release`, smoke test, GitHub Releases |
+| 15 | `feat/backend-integration` | `[x]` | Kiểm thử tổng thể | `SRS 15.7`, `Privacy` | Đã xong Production hardening, email domain guard, E2E + Privacy Audit (`46 pytest`, 93% coverage) |
+| 16 | `feat/android-release` | `[~]` | Chuẩn bị phát hành | `TASKS.md [Build]` | Đã xong Docker Dev/Prod, `.env` Production, `smoke_test.py` & `RELEASE_GUIDE.md`; chờ merge Flutter từ TV2 để build APK & GitHub Releases |
 
 ---
 
@@ -135,16 +135,17 @@
 - [x] Viết `pytest` cho Admin authorization, concurrency và audit log
 
 ### 15. `feat/backend-integration`
-- [ ] Kiểm tra chéo toàn bộ API với Flutter app (TV2, TV3, TV4)
-- [ ] Rà soát Privacy checklist (`TASKS.md`: không lộ địa chỉ nhà/SĐT/email/chat ở API public & logs)
-- [ ] Chạy đầy đủ `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest` đạt xanh toàn bộ
+- [x] Gia cố cấu hình Production (`Settings` validation, tự ẩn Swagger/OpenAPI khi `APP_ENV=production`, siết CORS, tùy chọn `ALLOWED_EMAIL_DOMAINS`)
+- [x] Rà soát Privacy checklist tự động (`tests/integration/test_e2e_and_privacy.py`: không lộ địa chỉ nhà/SĐT/email/chat ở toàn bộ API public, share metadata, report snapshot & logs)
+- [x] Chạy đầy đủ `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run pytest` đạt xanh toàn bộ (`46 passed`)
 
 ### 16. `feat/android-release`
-- [ ] Chuẩn bị môi trường backend chạy ổn định cho bản test release
-- [ ] Phối hợp TV2 chạy `flutter build apk --release` và smoke test các luồng chính trên thiết bị thật
-- [ ] Đóng gói & đăng bản phát hành lên GitHub Releases
+- [x] Chuẩn bị môi trường Backend Production ổn định (`Dockerfile.dev` tách riêng với `Dockerfile` prod, `compose.prod.yaml`, cấu hình `backend/.env` Production, `scripts/smoke_test.py`, `docs/RELEASE_GUIDE.md`)
+- [ ] Phối hợp TV2 chạy `flutter build apk --release` và smoke test các luồng chính trên thiết bị thật *(chờ merge mã nguồn Flutter)*
+- [ ] Đóng gói & đăng bản phát hành lên GitHub Releases *(chờ bản build APK từ TV2)*
 
 ---
 
 ## 3. Ghi chú cần siết trước khi triển khai Production
-- [ ] **Xác minh email khi đăng ký:** Bổ sung cơ chế xác thực email thật (OTP hoặc link kích hoạt qua SMTP, hoặc giới hạn domain trường nếu cần) để chặn tạo tài khoản ảo/spam khi mở rộng ngoài phạm vi MVP.
+- [x] **Tùy chọn giới hạn domain email khi đăng ký:** Đã hỗ trợ cấu hình `ALLOWED_EMAIL_DOMAINS` trong `.env` (mặc định `[]` cho phép mọi email, bật lên khi cần chỉ cho phép email trường).
+- [ ] **Xác minh email bằng OTP/link kích hoạt:** Bổ sung thêm bước xác nhận sở hữu hộp thư thật qua SMTP nếu mở rộng ngoài phạm vi MVP.
