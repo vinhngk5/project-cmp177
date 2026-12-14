@@ -18,7 +18,7 @@
 | 3 | `feat/api-contract` | `[x]` | Chốt API cho toàn nhóm | `API.md`, `SRS 8`, `SRS 14.4–14.6` | Đã chốt `SRS.md`/`API.md`, mở rộng `Settings`, xong Envelope + `X-Request-ID` + Exception Handlers (`app/shared/`) |
 | 4 | `feat/backend-auth` | `[x]` | Hoàn thành xác thực | `API-AUTH-01..07` | Đã xong `core/security.py`, `shared/dependencies.py`, `shared/email.py`, slice `features/auth/` và 19 `pytest` |
 | 5 | `feat/backend-security` | `[x]` | Hoàn thành phân quyền | `SRS 11`, `OQ-13` | Đã xong auth dependencies, `permissions.py`, Redis Rate Limit (`rate_limit.py`), Argon2 async, Docker multi-worker và 24 `pytest` |
-| 6 | `feat/profile-api` | `[ ]` | Hoàn thành User/Profile API | `API-PROFILE-01..03` | `avatar_file_id` phụ thuộc API upload file (có thể cho nullable trước) |
+| 6 | `feat/profile-api` | `[x]` | Hoàn thành User/Profile API | `API-PROFILE-01..03` | Đã xong `shared/urls.py`, slice `features/profile/` (Privacy DTO allowlist, review/confirmation stats), 29 `pytest` & E2E Docker |
 | 7 | `feat/product-read-api` | `[ ]` | Hoàn thành API đọc sản phẩm | `API-BROWSE-01..04` | Mở khóa cho TV2 làm Home, Search, Filter, Product Detail |
 | 8 | `feat/product-write-api` | `[ ]` | Phối hợp TV3 upload và quản lý tin | `API-FILE-01..03`, `API-PRODUCT-01..07` | TV1 lo Storage Adapter/File API & review quyền; TV3 lo Product Write |
 | 9 | `feat/wishlist-api` | `[ ]` | Phối hợp TV2 | `API-WISH-01..03` | Idempotent `PUT`, chặn tự lưu tin của mình |
@@ -75,10 +75,10 @@
 - [x] Viết `pytest` cho ma trận phân quyền (`401` thiếu/hết hạn token, `403` không đủ quyền/`BANNED`)
 
 ### 6. `feat/profile-api`
-- [ ] `GET /api/v1/users/me` (`API-PROFILE-01`)
-- [ ] `PATCH /api/v1/users/me` (`API-PROFILE-02`, validate `display_name`, `school`, `bio`, `default_area`, `avatar_file_id`)
-- [ ] `GET /api/v1/users/{user_id}` (`API-PROFILE-03`, public DTO allowlist + thống kê review, tuyệt đối không lộ `email`, `password_hash`, `ban_reason`)
-- [ ] Viết `pytest` kiểm tra Privacy DTO và cập nhật hồ sơ
+- [x] `GET /api/v1/users/me` (`API-PROFILE-01`)
+- [x] `PATCH /api/v1/users/me` (`API-PROFILE-02`, validate `display_name`, `school`, `bio`, `default_area`, `avatar_file_id`)
+- [x] `GET /api/v1/users/{user_id}` (`API-PROFILE-03`, public DTO allowlist + thống kê review, tuyệt đối không lộ `email`, `password_hash`, `ban_reason`)
+- [x] Viết `pytest` kiểm tra Privacy DTO và cập nhật hồ sơ
 
 ### 7. `feat/product-read-api`
 - [ ] `GET /api/v1/categories` (`API-BROWSE-01`, trả danh mục `is_active=True` theo `sort_order`)
