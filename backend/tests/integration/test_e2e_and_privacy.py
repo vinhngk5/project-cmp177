@@ -365,26 +365,21 @@ def test_production_settings_validation() -> None:
         "allowed_email_domains": [" @EDU.VN ", "hcmut.edu.vn"],
     }
 
-    valid = Settings(_env_file=None, **base_prod_kwargs)
+    def _build_prod_settings(**overrides: Any) -> Settings:
+        kwargs: dict[str, Any] = {**base_prod_kwargs, **overrides}
+        return Settings(_env_file=None, **kwargs)  # pyright: ignore[reportCallIssue]
+
+    valid = _build_prod_settings()
     assert valid.allowed_email_domains == ["edu.vn", "hcmut.edu.vn"]
 
     with pytest.raises(ValidationError, match="CORS_ORIGINS"):
-        Settings(_env_file=None, **{**base_prod_kwargs, "cors_origins": ["*"]})
+        _build_prod_settings(cors_origins=["*"])
 
     with pytest.raises(ValidationError, match="DB_ECHO"):
-        Settings(_env_file=None, **{**base_prod_kwargs, "db_echo": True})
+        _build_prod_settings(db_echo=True)
 
     with pytest.raises(ValidationError, match="JWT_SECRET_KEY"):
-        Settings(
-            _env_file=None,
-            **{
-                **base_prod_kwargs,
-                "jwt_secret_key": "change-me-to-a-random-secret-key-at-least-32-chars",
-            },
-        )
+        _build_prod_settings(jwt_secret_key="change-me-to-a-random-secret-key-at-least-32-chars")
 
     with pytest.raises(ValidationError, match="PUBLIC_APP_BASE_URL"):
-        Settings(
-            _env_file=None,
-            **{**base_prod_kwargs, "public_app_base_url": "http://localhost:3000"},
-        )
+        _build_prod_settings(public_app_base_url="http://localhost:3000")
