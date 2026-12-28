@@ -1,0 +1,15 @@
+.dart_tool/
+.git/
+.gitignore
+.idea/
+android/
+lib/
+test/
+web/
+build/*
+!build/web
+!build/web/**
+*.iml
+*.md
+*.yaml
+*.lock
