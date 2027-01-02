@@ -47,7 +47,7 @@ Không dùng biến môi trường seed dev ở Production. Thay vào đó:
 1. Đăng ký một tài khoản thông thường bằng email quản trị qua `POST /api/v1/auth/register`.
 2. Nâng quyền trực tiếp qua PostgreSQL trong container:
 ```bash
-docker exec -it cmp177-prod-postgres psql -U cmp177_prod -d cmp177_prod \
+docker exec -it campus-exchange-prod-postgres psql -U campus_exchange_prod -d campus_exchange_prod \
   -c "UPDATE users SET role = 'ADMIN', email_verified = true WHERE lower(email) = 'admin@your-domain.com';"
 ```
 
@@ -62,7 +62,7 @@ Nếu dùng Nginx, cần bật `proxy_http_version 1.1`, `Upgrade`, `Connection 
 
 Cài đặt cron chạy hằng ngày (ví dụ 03:00 sáng) để dọn các ảnh tạm quá 24 giờ chưa gắn vào sản phẩm hoặc ảnh đại diện:
 ```cron
-0 3 * * * docker exec cmp177-prod-api python -m scripts.cleanup_orphan_files --max-age-hours 24
+0 3 * * * docker exec campus-exchange-prod-api python -m scripts.cleanup_orphan_files --max-age-hours 24
 ```
 
 ---

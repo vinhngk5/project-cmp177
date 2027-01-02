@@ -1,11 +1,11 @@
 {
-    "name": "cmp177_market",
-    "short_name": "cmp177_market",
+    "name": "Campus Exchange",
+    "short_name": "Campus Exchange",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Campus Exchange — C2C secondhand marketplace for university students.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

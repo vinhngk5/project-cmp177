@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cmp177_market/core/network/api_client.dart';
-import 'package:cmp177_market/core/network/api_exception.dart';
-import 'package:cmp177_market/core/network/token_storage.dart';
+import 'package:campus_exchange/core/network/api_client.dart';
+import 'package:campus_exchange/core/network/api_exception.dart';
+import 'package:campus_exchange/core/network/token_storage.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

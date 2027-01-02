@@ -1,5 +1,5 @@
-import 'package:cmp177_market/core/theme/app_theme.dart';
-import 'package:cmp177_market/core/widgets/product_card.dart';
+import 'package:campus_exchange/core/theme/app_theme.dart';
+import 'package:campus_exchange/core/widgets/product_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

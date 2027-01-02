@@ -1,4 +1,4 @@
-import 'package:cmp177_market/core/network/api_exception.dart';
+import 'package:campus_exchange/core/network/api_exception.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 

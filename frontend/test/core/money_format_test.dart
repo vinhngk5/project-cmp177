@@ -1,4 +1,4 @@
-import 'package:cmp177_market/core/utils/money_format.dart';
+import 'package:campus_exchange/core/utils/money_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

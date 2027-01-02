@@ -1,17 +1,39 @@
-# cmp177_market
+# Campus Exchange — Flutter Client
 
-A new Flutter project.
+Ứng dụng di động và web cho sàn giao dịch đồ cũ sinh viên **Campus Exchange** (*Chợ Đồ Cũ Sinh Viên*), xây dựng bằng **Flutter** (Material 3, Provider, GoRouter, Dio, WebSocket).
 
-## Getting Started
+## Yêu cầu
 
-This project is a starting point for a Flutter application.
+- Flutter SDK (Dart `>= 3.14.4`)
+- Android Studio / Chrome (cho Android hoặc Flutter Web)
 
-A few resources to get you started if this is your first Flutter project:
+## Cài đặt & chạy local
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+cd frontend
+flutter pub get
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+# Chạy trên Android Emulator (API mặc định http://10.0.2.2:8000)
+flutter run
+
+# Chạy trên Web với API local
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+## Kiểm thử & phân tích tĩnh
+
+```bash
+cd frontend
+flutter analyze
+flutter test
+```
+
+## Build phát hành
+
+```bash
+# Android Release APK
+flutter build apk --release --dart-define=API_BASE_URL=https://api.your-domain.com
+
+# Flutter Web (đóng gói Nginx qua frontend/Dockerfile)
+docker build -t campus-exchange-web frontend/
+```

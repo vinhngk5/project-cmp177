@@ -1,4 +1,4 @@
-package vn.edu.cmp177.cmp177_market
+package vn.edu.campus_exchange
 
 import io.flutter.embedding.android.FlutterActivity
 

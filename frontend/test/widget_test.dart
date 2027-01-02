@@ -1,6 +1,6 @@
-import 'package:cmp177_market/core/network/api_client.dart';
-import 'package:cmp177_market/core/network/token_storage.dart';
-import 'package:cmp177_market/main.dart';
+import 'package:campus_exchange/core/network/api_client.dart';
+import 'package:campus_exchange/core/network/token_storage.dart';
+import 'package:campus_exchange/main.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

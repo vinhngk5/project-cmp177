@@ -7,7 +7,7 @@ x-logging: &default-logging
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: cmp177-prod-postgres
+    container_name: campus-exchange-prod-postgres
     restart: unless-stopped
     logging: *default-logging
     environment:
@@ -24,7 +24,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: cmp177-prod-redis
+    container_name: campus-exchange-prod-redis
     restart: unless-stopped
     logging: *default-logging
     command: ["redis-server", "--appendonly", "yes"]
@@ -40,7 +40,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: cmp177-prod-migrate
+    container_name: campus-exchange-prod-migrate
     restart: "no"
     logging: *default-logging
     env_file:
@@ -56,7 +56,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: cmp177-prod-api
+    container_name: campus-exchange-prod-api
     restart: unless-stopped
     logging: *default-logging
     env_file:

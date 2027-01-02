@@ -1,5 +1,5 @@
-import 'package:cmp177_market/core/config/app_config.dart';
-import 'package:cmp177_market/core/utils/time_ago.dart';
+import 'package:campus_exchange/core/config/app_config.dart';
+import 'package:campus_exchange/core/utils/time_ago.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
